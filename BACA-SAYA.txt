@@ -1,3 +1,19 @@
+KEMAS KINI TERKINI — FOLDER SEKOLAH AUTO (cache ?v=20261222-foldersekolah1)
+- Sekolah yang guna rekod lalai pemilik: sistem cipta satu folder "KOD - NAMA SEKOLAH" dalam storan portal pemilik, rekod sekolah diletakkan di dalam folder itu dan subfolder storan fail RPH juga di dalam folder sekolah yang sama.
+- Rekod lesen simpan ID rekod, ID subfolder storan fail (digunakan semua operasi fail) dan ID storan sekolah; kad panel pemilik papar ID rekod dan ID storan (folder sekolah) dalam Maklumat teknikal, lencana REKOD PEMILIK (AUTO) kekal.
+- Sekolah sedia ada yang IDnya sudah lengkap tidak diusik atau dipindah automatik; struktur baharu untuk daftar baharu dan rekod auto semula jika ID kosong. Folder/rekod/subfolder nama sama digunakan semula supaya daftar terhenti separuh tidak mencipta pendua.
+- Code.gs berubah: selepas publish, deploy New version pada deployment sedia ada supaya struktur folder sekolah auto berkuat kuasa.
+
+KEMAS KINI TERKINI — KATA LALUAN PEMILIK TAB KEY A1 (cache ?v=20261222-katapemilik1)
+- Kata laluan pemilik tidak lagi tertanam dalam Code.gs. Sistem auto-cipta tab KEY dalam rekod utama lesen jika belum ada dan membaca kata laluan dari sel A1 tab KEY setiap tindakan pemilik (cache pendek 15 saat); tukar A1 dalam rekod terus berkuat kuasa tanpa deploy.
+- PERALIHAN SELAMAT TANPA KUNCI KELUAR: selepas publish dan deploy New version, pemilik log masuk panel pemilik sekali dengan kata laluan semasa — sistem sahkan melalui hash migrasi (nilai asal tidak tertanam dalam kod baharu) dan auto-isi A1 tab KEY dengan nilai itu. Selepas itu A1 jadi sumber kebenaran tunggal dan hash migrasi tidak lagi digunakan.
+- SELEPAS LOG MASUK PERTAMA: segera tukar kata laluan pemilik melalui butang TUKAR KATA LALUAN PEMILIK dalam panel (minimum 8 aksara) kerana kata laluan lama pernah tertanam dalam kod/repo. Tukar dalam panel menulis terus ke A1 tab KEY.
+- Pastikan rekod utama lesen tidak dikongsi pautan — akses pemilik sahaja, kerana A1 tab KEY menyimpan kata laluan pemilik.
+- Panel pemilik: butang TUKAR KATA LALUAN PEMILIK sahkan semasa + baharu dua kali; sesi semasa dikemas kini selepas tukar.
+- Code.gs BERUBAH: selepas publish, tampal Code.gs terkini dan deploy New version pada deployment sedia ada (URL kekal sama), kemudian buat log masuk pertama di atas.
+- Zip dipaparkan di chat dahulu. Jangan publish sehingga pemilik kata publish.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — CETAK ANALISIS LAPORAN PENGHANTARAN RPH (cache ?v=20261221-laporan1)
 - Master Admin: menu baharu CETAK ANALISIS LAPORAN — pilih Semua Kumpulan atau kumpulan tertentu dan tempoh MINGGU mula hingga akhir, pratonton dahulu, kemudian cetak/simpan PDF.
 - Ketua kumpulan: kad Analisis Laporan dalam panel kumpulan — kumpulan sendiri sahaja terkunci; pelayan semak emel ketua memang admin kumpulan itu, kumpulan lain ditolak. Guru biasa tiada butang laporan.

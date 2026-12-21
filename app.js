@@ -5242,8 +5242,8 @@ function paparSenaraiSekolah() {
           '<span class="pp-info-label">ID rekod</span><span class="pp-mono">' + escapeHtml(pendekId(s.sheetId)) + "</span></div>" +
           (s.sheetId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-sheet" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
         '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
-          '<span class="pp-info-label">ID storan</span><span class="pp-mono">' + escapeHtml(pendekId(s.driveFolderId)) + "</span></div>" +
-          (s.driveFolderId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-folder" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
+          '<span class="pp-info-label">ID storan</span><span class="pp-mono">' + escapeHtml(pendekId(s.folderSekolahId || s.driveFolderId)) + "</span></div>" +
+          ((s.folderSekolahId || s.driveFolderId) ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-folder" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
       "</details>" +
       '<div class="pp-butang-kad pp-butang-utama">' +
         '<button type="button" class="pp-btn" data-tindakan="salin-link" data-indeks="' + indeks + '">Salin Link</button>' +
@@ -5311,7 +5311,7 @@ function paparSenaraiSekolah() {
       }
       else if (tindakan === "salin-kunci" || tindakan === "salin-id-sheet" || tindakan === "salin-id-folder") {
         var nilaiSalin = tindakan === "salin-kunci" ? (sekolah.kunciLesen || "")
-          : tindakan === "salin-id-sheet" ? (sekolah.sheetId || "") : (sekolah.driveFolderId || "");
+          : tindakan === "salin-id-sheet" ? (sekolah.sheetId || "") : (sekolah.folderSekolahId || sekolah.driveFolderId || "");
         var labelSalin = tindakan === "salin-kunci" ? "Kunci lesen" : "ID";
         if (navigator.clipboard && navigator.clipboard.writeText && nilaiSalin) {
           navigator.clipboard.writeText(nilaiSalin).then(function () {
@@ -5357,10 +5357,10 @@ function bukaBorangSekolah(sekolah) {
     '<b>Jika nama link ditukar, link nama lama berhenti berfungsi</b> — beri link baharu kepada sekolah.</p>' +
     '<label for="pp-fSheetId">ID rekod sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fSheetId" value="' + escapeHtml(s.sheetId || "") + '" placeholder="Kosong = auto cipta">' +
-    '<p class="pp-mesej-modal"><b>Kosong bermaksud rekod auto pemilik:</b> pangkalan data portal berasingan akan dicipta automatik dalam akaun pemilik semasa simpan. Jika sekolah beri ID sendiri, tampal ID rekod atau URL penuh yang diberi.</p>' +
+    '<p class="pp-mesej-modal"><b>Kosong bermaksud rekod auto pemilik:</b> satu folder sekolah berasingan akan dicipta automatik dalam akaun pemilik semasa simpan, dan rekod sekolah diletakkan di dalam folder itu. Jika sekolah beri ID sendiri, tampal ID rekod atau URL penuh yang diberi.</p>' +
     '<label for="pp-fFolderId">ID storan sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fFolderId" value="' + escapeHtml(s.driveFolderId || "") + '" placeholder="Kosong = auto cipta">' +
-    '<p class="pp-mesej-modal"><b>Kosong bermaksud storan auto pemilik:</b> storan portal berasingan dicipta automatik dalam akaun pemilik. Nota privasi: rekod auto pemilik dikongsi pautan akses edit — sesiapa yang ada pautan boleh mengubahnya, jadi sekolah digalakkan beri ID sendiri dan kongsi akses edit kepada akaun pemilik sahaja. Simpan terus berkuat kuasa.</p>' +
+    '<p class="pp-mesej-modal"><b>Kosong bermaksud storan auto pemilik:</b> subfolder storan fail dicipta automatik di dalam folder sekolah auto itu. Nota privasi: rekod auto pemilik dikongsi pautan akses edit — sesiapa yang ada pautan boleh mengubahnya, jadi sekolah digalakkan beri ID sendiri dan kongsi akses edit kepada akaun pemilik sahaja. Simpan terus berkuat kuasa.</p>' +
     '<label for="pp-fKodMaster">Kata laluan Master Admin sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fKodMaster" value="' + escapeHtml(s.kodMaster || "") + '" placeholder="Kosong = auto jana">' +
     '<p class="pp-mesej-modal">Kod unik sekolah ini untuk Akses Master Admin. Kosongkan semasa daftar untuk dijana automatik. Master Admin sekolah boleh tukar sendiri di portal mereka; jika mereka lupa, pemilik boleh lihat kata laluan semasa pada kad sekolah dan reset dengan butang RESET KATA LALUAN MASTER. Simpan terus berkuat kuasa.</p>' +
@@ -5702,7 +5702,54 @@ function muatAudit() {
 /* ============================================================
    Butang bar alat + permulaan
    ============================================================ */
+function bukaTukarKataPemilik() {
+  paparModal(
+    '<div class="pp-ikon-modal">\u{1F512}</div>' +
+    "<h3>Tukar Kata Laluan Pemilik</h3>" +
+    '<p class="pp-mesej-modal">Kata laluan semasa disemak dahulu. Kata laluan baharu ' +
+      'disimpan dalam rekod utama lesen dan terus berkuat kuasa tanpa deploy semula.</p>' +
+    '<label for="pp-kataSemasa">Kata laluan semasa</label>' +
+    '<input type="password" id="pp-kataSemasa" autocomplete="current-password" placeholder="Kata laluan semasa">' +
+    '<label for="pp-kataBaharu">Kata laluan baharu (minimum 8 aksara)</label>' +
+    '<input type="password" id="pp-kataBaharu" autocomplete="new-password" placeholder="Kata laluan baharu">' +
+    '<label for="pp-kataSahkan">Sahkan kata laluan baharu</label>' +
+    '<input type="password" id="pp-kataSahkan" autocomplete="new-password" placeholder="Taip semula kata laluan baharu">' +
+    '<div class="pp-butang-modal">' +
+      '<button type="button" class="pp-btn pp-putih" id="pp-btnKataBatal">Batal</button>' +
+      '<button type="button" class="pp-btn" id="pp-btnKataSimpan">Simpan Kata Laluan</button>' +
+    "</div>"
+  );
+  el("pp-btnKataBatal").addEventListener("click", tutupModal);
+  el("pp-btnKataSimpan").addEventListener("click", function () {
+    var semasa = el("pp-kataSemasa").value;
+    var baharu = el("pp-kataBaharu").value;
+    var sahkan = el("pp-kataSahkan").value;
+    if (!semasa || semasa !== kataLaluanPemilik) {
+      popupMesej("Kata Laluan Semasa Salah", "Sila masukkan kata laluan pemilik semasa yang betul.", "pp-ralat"); return;
+    }
+    if (baharu.length < 8) {
+      popupMesej("Terlalu Pendek", "Kata laluan baharu mesti sekurang-kurangnya 8 aksara.", "pp-amaran"); return;
+    }
+    if (baharu !== sahkan) {
+      popupMesej("Tidak Sama", "Kata laluan baharu dan pengesahannya tidak sama.", "pp-amaran"); return;
+    }
+    popupMemuatkan("Menyimpan kata laluan pemilik baharu\u2026");
+    panggilApi("tukarKataLaluanPemilik", {
+      kataLaluanBaharu: baharu, kataLaluanBaharuSahkan: sahkan
+    }).then(function (hasil) {
+      kataLaluanPemilik = baharu;
+      sessionStorage.setItem(KUNCI_SESI, baharu);
+      popupMesej("Berjaya", (hasil && hasil.mesej) ||
+        "Kata laluan pemilik berjaya ditukar.", "pp-berjaya");
+    }).catch(function (ralat) {
+      popupMesej("Tidak Berjaya", ralat.message, "pp-ralat");
+    });
+  });
+  el("pp-kataSemasa").focus();
+}
+
 el("pp-btnTambah").addEventListener("click", function () { bukaBorangSekolah(null); });
+el("pp-btnTukarKataPemilik").addEventListener("click", bukaTukarKataPemilik);
 el("pp-btnAudit").addEventListener("click", muatAudit);
 el("pp-btnMuatSemula").addEventListener("click", function () {
   popupMemuatkan("Memuat semula senarai sekolah…");

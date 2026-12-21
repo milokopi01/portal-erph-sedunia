@@ -8,9 +8,10 @@
  * app sekolah dan panel pemilik.
  *
  * CARA PASANG:
- * 1. Tukar KATA_LALUAN_PEMILIK di bawah kepada kata laluan
- *    pemilik sendiri (atau tetapkan Script Properties
- *    KATA_LALUAN_PEMILIK).
+ * 1. Kata laluan pemilik TIDAK tertanam dalam kod ini. Ia
+ *    dibaca dari sel A1 tab KEY dalam rekod utama lesen.
+ *    Tab KEY auto-cipta; log masuk pertama pemilik dengan
+ *    kata laluan semasa auto-isi A1 (migrasi selamat).
  * 2. ID Sheet lesen + ID folder Drive pemilik sudah terisi.
  * 3. Deploy > New deployment > Web app (Execute as: Me,
  *    Who has access: Anyone). Salin URL /exec.
@@ -19,7 +20,9 @@
  *    dibuka dengan pautan khas ?pemilik=1 pada index sama.
  * 5. Daftar setiap sekolah dalam panel pemilik: isi ID Sheet +
  *    ID folder Drive sekolah itu, atau kosongkan untuk database
- *    auto-cipta berasingan dalam folder Drive pemilik.
+ *    auto-cipta: satu folder "KOD - NAMA SEKOLAH" dalam folder
+ *    pemilik, Sheet database di dalam folder sekolah itu dan
+ *    subfolder fail RPH juga di dalam folder sekolah itu.
  *
  * NOTA: script ini berjalan dalam akaun pemilik. Sheet/folder
  * ID yang diberi sekolah mesti dikongsi (editor) kepada akaun
@@ -32,10 +35,8 @@
 // PEMALAR — SEMAK DAN TUKAR SEBELUM GUNA
 // ------------------------------------------------------------
 
-// WAJIB TUKAR: kata laluan pemilik untuk panel pemilik.
-// Jika Script Properties "KATA_LALUAN_PEMILIK" ditetapkan, nilai
-// itu mengatasi pemalar ini (cara yang lebih selamat).
-var KATA_LALUAN_PEMILIK = "202020";
+// Kata laluan pemilik disimpan pada sel A1 tab KEY rekod
+// utama lesen sahaja — tiada nilai tertanam dalam kod ini.
 
 // PILIHAN: ID Google Sheet sedia ada untuk simpan rekod lesen
 // (contohnya Sheet sedia ada milik pemilik sendiri). Jika diisi,
@@ -55,6 +56,11 @@ var NAMA_SHEET_LESEN = "eRPH Lesen Pusat";
 // Nama tab dalam spreadsheet lesen.
 var NAMA_TAB_SEKOLAH = "SEKOLAH";
 var NAMA_TAB_AUDIT = "AUDIT";
+var NAMA_TAB_KEY = "KEY";
+// Hash pengesah migrasi sekali sahaja (bukan kata laluan): hanya
+// digunakan bila A1 tab KEY masih kosong untuk sahkan log masuk
+// pertama pemilik, kemudian A1 jadi sumber kebenaran tunggal.
+var HASH_MIGRASI_KATA_PEMILIK = "cc3c49ccc51e0bb804a695f67d9f4d29c7f476149d3e79e3455440a5c92f50e7";
 
 // Zon masa rasmi untuk kiraan tarikh tamat lesen.
 var ZON_MASA = "Asia/Kuala_Lumpur";
@@ -83,7 +89,8 @@ var PENGEPALA_SEKOLAH = [
   "driveFolderId",
   "sumberDatabase",
   "kodMaster",
-  "namaLink"
+  "namaLink",
+  "folderSekolahId"
 ];
 
 // Pengepala kolum tab AUDIT.
@@ -357,7 +364,8 @@ function daftarSekolah_(data) {
       driveFolderId: ekstrakIdGoogle_(data.driveFolderId),
       sumberDatabase: "",
       kodMaster: kodMasterDiberi || janaKodMasterUnik_(),
-      namaLink: namaLink
+      namaLink: namaLink,
+      folderSekolahId: ""
     };
     // ID lengkap diberi sekolah = database sekolah; ID kosong =
     // database auto pemilik, dicipta terus semasa daftar ini.
@@ -601,28 +609,46 @@ function senaraiAudit_(data) {
 
 /**
  * Pastikan ID Sheet + folder sekolah wujud. Yang kosong dicipta
- * automatik dalam akaun pemilik (pelayan lesen berjalan sebagai
- * pemilik) — database BERASINGAN untuk sekolah ini, BUKAN Sheet/
- * folder sekolah lain. Yang sudah ada ID tidak disentuh, jadi
- * simpan berulang tidak mencipta pendua.
- * Pulangkan { sheet: bool, folder: bool } apa yang baru dicipta.
+ * automatik dalam akaun pemilik — database BERASINGAN untuk
+ * sekolah ini, BUKAN Sheet/folder sekolah lain. Struktur auto:
+ * folder pemilik > "KOD - NAMA SEKOLAH" > Sheet database +
+ * subfolder fail RPH. Rekod lesen simpan ID Sheet, ID subfolder
+ * fail (driveFolderId, digunakan semua operasi fail) dan ID
+ * folder sekolah (folderSekolahId). Yang sudah lengkap ID tidak
+ * disentuh langsung — sekolah sedia ada tidak dipindah automatik
+ * dan simpan berulang tidak mencipta pendua.
+ * Pulangkan { sheet, folder, folderSekolah } apa yang baru dicipta.
  */
 function pastikanDatabaseAuto_(jumpa) {
   var rekod = jumpa.rekod;
-  var dicipta = { sheet: false, folder: false };
+  var dicipta = { sheet: false, folder: false, folderSekolah: false };
   if (rekod.sheetId && rekod.driveFolderId) return dicipta;
 
   return denganKunciTulis_(function () {
     // Baca semula dalam kunci supaya tidak cipta pendua serentak.
     var segar = cariSekolah_(rekod.kodSekolah);
     if (segar) { jumpa.baris = segar.baris; jumpa.rekod = segar.rekod; rekod = segar.rekod; }
+    if (rekod.sheetId && rekod.driveFolderId) return dicipta;
+
+    var hasilFolder = dapatkanFolderSekolahAuto_(rekod);
+    var folderSekolah = hasilFolder.folder;
+    dicipta.folderSekolah = hasilFolder.dicipta;
+    if (rekod.folderSekolahId !== folderSekolah.getId()) {
+      rekod.folderSekolahId = folderSekolah.getId();
+      // Tulis terus: jika proses terhenti selepas ini, cubaan
+      // semula guna folder sekolah yang sama, bukan cipta baharu.
+      tulisRekodPadaBaris_(jumpa.baris, rekod);
+    }
     if (!rekod.sheetId) {
-      rekod.sheetId = ciptaSheetDatabaseAuto_(rekod);
-      dicipta.sheet = true;
+      var hasilSheet = ciptaSheetDatabaseAuto_(rekod, folderSekolah);
+      rekod.sheetId = hasilSheet.id;
+      dicipta.sheet = hasilSheet.dicipta;
+      tulisRekodPadaBaris_(jumpa.baris, rekod);
     }
     if (!rekod.driveFolderId) {
-      rekod.driveFolderId = ciptaFolderDatabaseAuto_(rekod);
-      dicipta.folder = true;
+      var hasilFail = ciptaFolderDatabaseAuto_(rekod, folderSekolah);
+      rekod.driveFolderId = hasilFail.id;
+      dicipta.folder = hasilFail.dicipta;
     }
     rekod.sumberDatabase = SUMBER_PEMILIK;
     rekod.dikemasKiniPada = masaSekarang_();
@@ -631,16 +657,47 @@ function pastikanDatabaseAuto_(jumpa) {
   });
 }
 
+function namaFolderSekolahAuto_(rekod) {
+  return rekod.kodSekolah + " - " + rekod.namaSekolah;
+}
+
 /**
- * Cipta Sheet database baharu dalam akaun pemilik dengan tab
- * templat lengkap, kongsi pautan editor (anyone with link can
- * edit) supaya akaun pelayan sekolah boleh mengaksesnya.
- * TRADEOFF mod database pemilik: sesiapa yang ada pautan boleh
- * edit — sekolah digalakkan beri ID sendiri untuk privasi penuh.
+ * Folder sekolah auto dalam folder pemilik. Guna semula ikut
+ * folderSekolahId direkod, atau cari nama tepat yang sama dalam
+ * folder pemilik (daftar gagal separuh tidak cipta pendua).
  */
-function ciptaSheetDatabaseAuto_(rekod) {
-  var nama = "eRPH Database - " + rekod.kodSekolah + " " + rekod.namaSekolah;
-  var ss = SpreadsheetApp.create(nama);
+function dapatkanFolderSekolahAuto_(rekod) {
+  if (rekod.folderSekolahId) {
+    try {
+      return { folder: DriveApp.getFolderById(rekod.folderSekolahId), dicipta: false };
+    } catch (ralatId) { /* ID lama tidak boleh diakses: cari/cipta di bawah */ }
+  }
+  var nama = namaFolderSekolahAuto_(rekod);
+  var induk = null;
+  try {
+    if (ID_FOLDER_DRIVE_PEMILIK) induk = DriveApp.getFolderById(ID_FOLDER_DRIVE_PEMILIK);
+  } catch (ralatInduk) { induk = null; }
+  if (!induk) {
+    try { induk = DriveApp.getRootFolder(); } catch (ralatAkar) { induk = null; }
+  }
+  if (induk && typeof induk.getFoldersByName === "function") {
+    var jumpaFolder = induk.getFoldersByName(nama);
+    if (jumpaFolder && jumpaFolder.hasNext()) {
+      var sediaAda = jumpaFolder.next();
+      rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
+        "Folder sekolah auto sedia ada digunakan semula: " + nama +
+        " (ID " + sediaAda.getId() + ").");
+      return { folder: sediaAda, dicipta: false };
+    }
+  }
+  var folder = induk ? induk.createFolder(nama) : DriveApp.createFolder(nama);
+  rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
+    "Folder sekolah auto dicipta dalam storan portal pemilik: " + nama +
+    " (ID " + folder.getId() + ").");
+  return { folder: folder, dicipta: true };
+}
+
+function pastikanTabTemplatDatabase_(ss) {
   TAB_TEMPLAT_DATABASE.forEach(function (tab, indeks) {
     var helaian = ss.getSheetByName(tab.nama);
     if (!helaian) {
@@ -656,69 +713,183 @@ function ciptaSheetDatabaseAuto_(rekod) {
       if (typeof helaian.setFrozenRows === "function") helaian.setFrozenRows(1);
     }
   });
-  try {
-    if (ID_FOLDER_DRIVE_PEMILIK) {
-      DriveApp.getFileById(ss.getId()).moveTo(
-        DriveApp.getFolderById(ID_FOLDER_DRIVE_PEMILIK));
+}
+
+/**
+ * Cipta Sheet database baharu DI DALAM folder sekolah auto dengan
+ * tab templat lengkap, kongsi pautan editor (anyone with link can
+ * edit) supaya akaun pelayan sekolah boleh mengaksesnya. Jika
+ * Sheet nama sama sudah ada dalam folder sekolah (proses daftar
+ * terhenti separuh), guna semula Sheet itu.
+ * TRADEOFF mod database pemilik: sesiapa yang ada pautan boleh
+ * edit — sekolah digalakkan beri ID sendiri untuk privasi penuh.
+ */
+function ciptaSheetDatabaseAuto_(rekod, folderSekolah) {
+  var nama = "eRPH Database - " + rekod.kodSekolah + " " + rekod.namaSekolah;
+  if (folderSekolah && typeof folderSekolah.getFilesByName === "function") {
+    var jumpaFail = folderSekolah.getFilesByName(nama);
+    while (jumpaFail && jumpaFail.hasNext()) {
+      var failSediaAda = jumpaFail.next();
+      try {
+        var ssSediaAda = SpreadsheetApp.openById(failSediaAda.getId());
+        pastikanTabTemplatDatabase_(ssSediaAda);
+        DriveApp.getFileById(ssSediaAda.getId()).setSharing(
+          DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+        rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
+          "Pangkalan data portal auto sedia ada dalam folder sekolah digunakan semula: " +
+          nama + " (ID " + ssSediaAda.getId() + ").");
+        return { id: ssSediaAda.getId(), dicipta: false };
+      } catch (ralatBuka) { /* bukan Sheet sah: cuba fail seterusnya / cipta baharu */ }
     }
-  } catch (ralatPindah) { /* kekal di Drive pemilik jika gagal */ }
+  }
+  var ss = SpreadsheetApp.create(nama);
+  pastikanTabTemplatDatabase_(ss);
+  // Sheet mesti duduk dalam folder sekolah itu.
+  DriveApp.getFileById(ss.getId()).moveTo(folderSekolah);
   DriveApp.getFileById(ss.getId()).setSharing(
     DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
   rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
-    "Pangkalan data portal auto dicipta dalam akaun pemilik: " + nama +
+    "Pangkalan data portal auto dicipta dalam folder sekolah: " + nama +
     " (ID " + ss.getId() + "), perkongsian pautan editor.");
-  return ss.getId();
+  return { id: ss.getId(), dicipta: true };
 }
 
-/** Cipta folder Drive fail baharu dalam akaun pemilik + kongsi pautan editor. */
-function ciptaFolderDatabaseAuto_(rekod) {
+/**
+ * Subfolder fail RPH DI DALAM folder sekolah auto + kongsi pautan
+ * editor. Nama sama sedia ada digunakan semula (tiada pendua).
+ * ID subfolder ini disimpan sebagai driveFolderId dan digunakan
+ * semua operasi fail kumpulan/minggu/muat naik.
+ */
+function ciptaFolderDatabaseAuto_(rekod, folderSekolah) {
   var nama = "eRPH Fail - " + rekod.kodSekolah + " " + rekod.namaSekolah;
-  var folder = null;
-  try {
-    if (ID_FOLDER_DRIVE_PEMILIK) {
-      folder = DriveApp.getFolderById(ID_FOLDER_DRIVE_PEMILIK).createFolder(nama);
+  if (folderSekolah && typeof folderSekolah.getFoldersByName === "function") {
+    var jumpaSub = folderSekolah.getFoldersByName(nama);
+    if (jumpaSub && jumpaSub.hasNext()) {
+      var subSediaAda = jumpaSub.next();
+      subSediaAda.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+      rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
+        "Storan portal auto sedia ada dalam folder sekolah digunakan semula: " +
+        nama + " (ID " + subSediaAda.getId() + ").");
+      return { id: subSediaAda.getId(), dicipta: false };
     }
-  } catch (ralatFolderInduk) { folder = null; }
-  if (!folder) folder = DriveApp.createFolder(nama);
+  }
+  var folder = folderSekolah.createFolder(nama);
   folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
   rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
-    "Storan portal auto dicipta dalam akaun pemilik: " + nama +
+    "Storan portal auto dicipta dalam folder sekolah: " + nama +
     " (ID " + folder.getId() + "), perkongsian pautan editor.");
-  return folder.getId();
+  return { id: folder.getId(), dicipta: true };
 }
 
 // ------------------------------------------------------------
 // KESELAMATAN PEMILIK
 // ------------------------------------------------------------
 
-/** Kata laluan pemilik sebenar: Script Properties mengatasi pemalar. */
-function dapatkanKataLaluanPemilik_() {
+/** Tab KEY dalam rekod utama lesen (auto-cipta, tiada pengepala). */
+function tabKey_() {
+  return pastikanStruktur_().tabKey;
+}
+
+/** Baca kata laluan pemilik dari sel A1 tab KEY (cache pendek 15 saat). */
+function bacaKataLaluanPemilikRekod_() {
+  return cacheBacaUmum_("kataLaluanPemilikKeyA1", 15, function () {
+    var v = tabKey_().getRange(1, 1).getValue();
+    return (v === null || v === undefined) ? "" : String(v);
+  });
+}
+
+function kosongkanCacheKataLaluanPemilik_() {
   try {
-    var dariProperties = PropertiesService.getScriptProperties()
-      .getProperty(PROP_KATA_LALUAN_PEMILIK);
-    if (dariProperties) return String(dariProperties);
-  } catch (ralat) {
-    // Abaikan dan guna pemalar.
+    var cache = CacheService.getScriptCache();
+    var kunci = "erph_c_" + hashKunciCache_("kataLaluanPemilikKeyA1");
+    cache.remove(kunci);
+    cache.remove(kunci + "_0");
+  } catch (e) {}
+}
+
+/** Simpan kata laluan pemilik ke sel A1 tab KEY. */
+function simpanKataLaluanPemilikRekod_(kataBaharu) {
+  tabKey_().getRange(1, 1).setValue(String(kataBaharu));
+  kosongkanCacheKataLaluanPemilik_();
+}
+
+function hashKataPemilik_(teks) {
+  var bait = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    String(teks), Utilities.Charset.UTF_8);
+  var hex = "";
+  for (var i = 0; i < bait.length; i++) {
+    var b = (bait[i] + 256) % 256;
+    hex += (b < 16 ? "0" : "") + b.toString(16);
   }
-  return String(KATA_LALUAN_PEMILIK);
+  return hex;
 }
 
 /**
- * Sahkan kata laluan pemilik yang dihantar dalam data.
- * Jika salah, rekod audit "logMasukGagal" dan lempar ralat jelas.
+ * Kata laluan pemilik: sel A1 tab KEY sahaja.
+ * Migrasi selamat bila A1 kosong: kata laluan semasa pemilik
+ * disahkan dengan hash migrasi (nilai asal tidak tertanam),
+ * atau Script Properties lama jika ditetapkan; nilai yang
+ * disahkan auto-diisi ke A1 dan selepas itu A1 sumber tunggal.
+ * Pulangkan "" jika A1 kosong (pengesahan dibuat sahkanPemilik_).
  */
+function dapatkanKataLaluanPemilik_() {
+  return bacaKataLaluanPemilikRekod_();
+}
+
 function sahkanPemilik_(data, namaTindakan) {
   var diberi = (data && data.kataLaluanPemilik !== undefined && data.kataLaluanPemilik !== null)
     ? String(data.kataLaluanPemilik) : "";
-  if (!diberi || diberi !== dapatkanKataLaluanPemilik_()) {
+  var sebenar = dapatkanKataLaluanPemilik_();
+  if (!sebenar && diberi) {
+    var migrasiSah = false;
+    try { migrasiSah = hashKataPemilik_(diberi) === HASH_MIGRASI_KATA_PEMILIK; } catch (e) {}
+    if (!migrasiSah) {
+      try {
+        var props = PropertiesService.getScriptProperties();
+        var dariProps = props.getProperty(PROP_KATA_LALUAN_PEMILIK);
+        if (dariProps && diberi === String(dariProps)) {
+          migrasiSah = true;
+          props.deleteProperty(PROP_KATA_LALUAN_PEMILIK);
+        }
+      } catch (e2) {}
+    }
+    if (migrasiSah) {
+      simpanKataLaluanPemilikRekod_(diberi);
+      sebenar = diberi;
+      try { rekodAudit_("migrasiKataLaluanPemilik", "",
+        "Kata laluan pemilik dimigrasi ke sel A1 tab KEY rekod utama lesen."); } catch (e3) {}
+    }
+  }
+  if (!sebenar) {
+    throw new Error("Kata laluan pemilik belum ditetapkan pada sel A1 tab KEY " +
+      "rekod utama lesen. Pemilik sila log masuk dengan kata laluan semasa " +
+      "untuk migrasi automatik, atau isi A1 tab KEY, kemudian cuba semula.");
+  }
+  if (!diberi || diberi !== sebenar) {
     try {
       rekodAudit_("logMasukGagal", normalKod_(data && (data.kodSekolah || data.kod)),
         "Percubaan tindakan pemilik \"" + namaTindakan + "\" dengan kata laluan yang salah.");
-    } catch (ralatAudit) {
-      // Kegagalan audit tidak boleh menyembunyikan ralat kata laluan.
-    }
+    } catch (ralatAudit) {}
     throw new Error("Kata laluan pemilik salah. Tindakan pemilik ditolak.");
   }
+}
+
+/** Tukar kata laluan pemilik (semasa sudah disahkan router); tulis A1 tab KEY. */
+function tukarKataLaluanPemilik_(data) {
+  var baharu = String((data && data.kataLaluanBaharu) || "");
+  var sahkan = String((data && data.kataLaluanBaharuSahkan) || "");
+  if (baharu.length < 8) {
+    throw new Error("Kata laluan pemilik baharu mesti sekurang-kurangnya 8 aksara.");
+  }
+  if (baharu !== sahkan) {
+    throw new Error("Kata laluan baharu dan pengesahannya tidak sama. Cuba semula.");
+  }
+  if (baharu === dapatkanKataLaluanPemilik_()) {
+    throw new Error("Kata laluan baharu sama dengan kata laluan semasa. Pilih kata laluan lain.");
+  }
+  simpanKataLaluanPemilikRekod_(baharu);
+  try { rekodAudit_("tukarKataLaluanPemilik", "", "Kata laluan pemilik ditukar melalui panel pemilik."); } catch (e) {}
+  return { status: "ok", mesej: "Kata laluan pemilik berjaya ditukar dan terus berkuat kuasa." };
 }
 
 // ------------------------------------------------------------
@@ -750,11 +921,14 @@ function pastikanStruktur_() {
 
   var tabSekolah = dapatkanAtauCiptaTab_(spreadsheet, NAMA_TAB_SEKOLAH, PENGEPALA_SEKOLAH);
   var tabAudit = dapatkanAtauCiptaTab_(spreadsheet, NAMA_TAB_AUDIT, PENGEPALA_AUDIT);
+  var tabKey = spreadsheet.getSheetByName(NAMA_TAB_KEY);
+  if (!tabKey) tabKey = spreadsheet.insertSheet(NAMA_TAB_KEY);
 
   return {
     spreadsheet: spreadsheet,
     tabSekolah: tabSekolah,
-    tabAudit: tabAudit
+    tabAudit: tabAudit,
+    tabKey: tabKey
   };
 }
 
@@ -933,6 +1107,7 @@ function bentukRekodUntukPemilik_(rekod) {
     catatan: rekod.catatan,
     sheetId: rekod.sheetId || "",
     driveFolderId: rekod.driveFolderId || "",
+    folderSekolahId: rekod.folderSekolahId || "",
     sumberDatabase: rekod.sumberDatabase ||
       ((rekod.sheetId && rekod.driveFolderId) ? SUMBER_SEKOLAH : SUMBER_PEMILIK),
     kodMaster: rekod.kodMaster || "",
@@ -3427,7 +3602,7 @@ function doGet() {
 
 const TINDAKAN_PEMILIK = ["senaraiSekolah", "daftarSekolah", "kemasKiniSekolah",
   "lanjutLesen", "sekatSekolah", "nyahsekatSekolah", "padamSekolah",
-  "rekodAudit", "lihatDatabase", "resetKodMaster"];
+  "rekodAudit", "lihatDatabase", "resetKodMaster", "tukarKataLaluanPemilik"];
 const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "ciptaSemuaFolderMinggu", "upload",
   "saveGroup", "getAdminSubmissionsData", "getTeacherFiles", "rateStar",
   "saveComment", "getLeaderboard", "getGlobalStats", "getAllGroups",
@@ -3492,6 +3667,7 @@ function jalankanTindakanPemilik_(action, data) {
     case "rekodAudit": return senaraiAudit_(data);
     case "lihatDatabase": return lihatDatabase_(data);
     case "resetKodMaster": return resetKodMaster_(data);
+    case "tukarKataLaluanPemilik": return tukarKataLaluanPemilik_(data);
   }
   throw new Error("Tindakan pemilik tidak dikenali: " + action);
 }

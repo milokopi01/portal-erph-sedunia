@@ -7,7 +7,7 @@
 - Satu app GitHub, pautan setiap sekolah `?sekolah=KODSEKOLAH`.
 - Rekod lesen dalam rekod pemilik; pangkalan data portal setiap sekolah
   berasingan (ID sekolah sendiri dikongsi akses edit kepada akaun
-  pemilik, atau auto-cipta dalam storan portal pemilik).
+  pemilik, atau auto-cipta dalam satu folder sekolah berasingan dalam storan portal pemilik, berisi rekod sekolah dan subfolder storan fail).
 - Tarikh tamat, sekatan, ID rekod dan kata laluan Master
   dikawal pemilik dalam panel pemilik; simpan terus berkuat kuasa.
 
