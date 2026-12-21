@@ -2537,3 +2537,6 @@ body.tema-korporat>.popup-login-overlay,.popup-login-overlay{
 #panelPemilikApp .pp-logo-butang{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 #panelPemilikApp .pp-logo-butang .pp-btn{flex:1 1 130px}
 #panelPemilikApp .pp-tersembunyi{display:none}
+
+/* Link portal sekolah pada kad panel pemilik */
+.pp-link-sekolah { word-break: break-all; color: #0b5fa5; font-weight: 700; }

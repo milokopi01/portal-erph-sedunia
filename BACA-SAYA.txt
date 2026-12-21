@@ -72,3 +72,28 @@ PEMBETULAN RALAT DAFTAR SEKOLAH (logo)
   Sheet. Selepas pasang kemas kini ini (tiga fail GitHub
   + Code.gs deploy New version), daftar semula sekolah
   dengan logo seperti biasa.
+
+KEMAS KINI LINK SEKOLAH + NAMA LINK
+-----------------------------------
+- Kad setiap sekolah dalam panel pemilik (?pemilik=1) kini
+  papar link portal sekolah, dengan butang SALIN LINK
+  SEKOLAH (salin URL penuh) dan BUKA PORTAL (tab baharu).
+- Borang Tambah/Edit Sekolah ada medan "Nama link sekolah"
+  (pilihan, cth: skselama) — link jadi ?sekolah=skselama.
+  Huruf kecil a-z, nombor dan sengkang sahaja, unik dan
+  tidak bertindih kod sekolah lain. Kosong = guna kod
+  sekolah pada link. Link kod sekolah asal tetap berfungsi
+  walaupun nama link ditetapkan. Jika nama link ditukar,
+  link nama lama berhenti berfungsi — beri link baharu
+  kepada sekolah.
+- Langkah pasang kemas kini ini:
+  1. Salin API_URL baris 5 yang sudah diisi dalam repo
+     live ke baris 5 index.html baharu ini dahulu, jangan
+     timpa dengan baris kosong.
+  2. Upload index.html, style.css, app.js ke GitHub.
+  3. Tampal semula Code.gs dalam Apps Script dan Deploy >
+     Manage deployments > Edit > New version supaya URL
+     kekal sama. Jangan upload Code.gs ke GitHub awam.
+  4. Hard refresh (Ctrl+Shift+R), buka panel pemilik,
+     tekan SALIN LINK SEKOLAH pada kad sekolah untuk
+     salin link, atau Edit untuk tetapkan nama link.

@@ -82,7 +82,8 @@ var PENGEPALA_SEKOLAH = [
   "sheetId",
   "driveFolderId",
   "sumberDatabase",
-  "kodMaster"
+  "kodMaster",
+  "namaLink"
 ];
 
 // Pengepala kolum tab AUDIT.
@@ -173,6 +174,7 @@ function semakLesen_(data) {
     aktif: kiraan.aktif,
     namaSekolah: rekod.namaSekolah,
     kodSekolah: rekod.kodSekolah,
+    namaLink: rekod.namaLink || "",
     logoUrl: rekod.logoUrl,
     warnaTema: rekod.warnaTema,
     sumberDatabase: rekod.sumberDatabase || "",
@@ -297,9 +299,13 @@ function daftarSekolah_(data) {
     if (!kod) throw new Error("Kod sekolah wajib diisi.");
     if (!nama) throw new Error("Nama sekolah wajib diisi.");
 
-    if (cariSekolah_(kod)) {
+    if (cariIkutKodSahaja_(kod)) {
       throw new Error("Kod sekolah " + kod + " sudah didaftarkan. Kod pendua tidak dibenarkan.");
     }
+    if (namaLinkDigunakan_(kod, null)) {
+      throw new Error("Kod sekolah " + kod + " bertindih dengan nama link sekolah lain. Pilih kod lain.");
+    }
+    var namaLink = sahkanNamaLink_(data.namaLink, null);
 
     var hariIni = tarikhHariIni_();
     var tarikhMula = normalTarikh_(data.tarikhMula) || hariIni;
@@ -334,7 +340,8 @@ function daftarSekolah_(data) {
       sheetId: ekstrakIdGoogle_(data.sheetId),
       driveFolderId: ekstrakIdGoogle_(data.driveFolderId),
       sumberDatabase: "",
-      kodMaster: kodMasterDiberi || janaKodMasterUnik_()
+      kodMaster: kodMasterDiberi || janaKodMasterUnik_(),
+      namaLink: namaLink
     };
     // ID lengkap diberi sekolah = database sekolah; ID kosong =
     // database auto pemilik, dicipta terus semasa daftar ini.
@@ -380,8 +387,12 @@ function kemasKiniSekolah_(data) {
 
     var kodBaharu = normalKod_(data.kodSekolahBaharu);
     if (kodBaharu && kodBaharu !== kodAsal) {
-      if (cariSekolah_(kodBaharu)) {
+      var jumpaKodBaharu = cariIkutKodSahaja_(kodBaharu);
+      if (jumpaKodBaharu && jumpaKodBaharu.baris !== jumpa.baris) {
         throw new Error("Kod sekolah " + kodBaharu + " sudah digunakan oleh sekolah lain.");
+      }
+      if (namaLinkDigunakan_(kodBaharu, jumpa.baris)) {
+        throw new Error("Kod sekolah " + kodBaharu + " bertindih dengan nama link sekolah lain. Pilih kod lain.");
       }
       rekod.kodSekolah = kodBaharu;
     }
@@ -389,7 +400,7 @@ function kemasKiniSekolah_(data) {
     var sheetIdAsal = rekod.sheetId || "";
     var folderIdAsal = rekod.driveFolderId || "";
     var medanTeks = ["namaSekolah", "logoUrl", "warnaTema",
-      "emelPentadbir", "telefon", "catatan", "sheetId", "driveFolderId", "kodMaster"];
+      "emelPentadbir", "telefon", "catatan", "sheetId", "driveFolderId", "kodMaster", "namaLink"];
     medanTeks.forEach(function (medan) {
       if (data[medan] !== undefined && data[medan] !== null) {
         rekod[medan] = String(data[medan]).trim();
@@ -406,6 +417,7 @@ function kemasKiniSekolah_(data) {
       if (!tamat) throw new Error("Format tarikh tamat tidak sah. Guna format YYYY-MM-DD.");
       rekod.tarikhTamat = tamat;
     }
+    rekod.namaLink = sahkanNamaLink_(rekod.namaLink, jumpa.baris);
     rekod.logoUrl = prosesLogoUntukSimpan_(rekod.logoUrl, rekod.kodSekolah);
     if (!rekod.namaSekolah) throw new Error("Nama sekolah tidak boleh kosong.");
     if (!rekod.kodMaster) rekod.kodMaster = janaKodMasterUnik_();
@@ -773,7 +785,8 @@ function bacaSemuaSekolah_() {
   return hasil;
 }
 
-/** Cari sekolah ikut kod (tidak peka huruf besar/kecil). */
+/** Cari sekolah ikut kod ATAU nama link (tidak peka huruf besar/kecil).
+ * Kod sekolah asal sentiasa berfungsi walaupun nama link ditetapkan. */
 function cariSekolah_(kod) {
   var kodNormal = normalKod_(kod);
   if (!kodNormal) return null;
@@ -781,7 +794,62 @@ function cariSekolah_(kod) {
   for (var i = 0; i < semua.length; i++) {
     if (normalKod_(semua[i].rekod.kodSekolah) === kodNormal) return semua[i];
   }
+  for (var j = 0; j < semua.length; j++) {
+    if (semua[j].rekod.namaLink &&
+        normalKod_(semua[j].rekod.namaLink) === kodNormal) return semua[j];
+  }
   return null;
+}
+
+/** Cari sekolah ikut kod sekolah sahaja (bukan nama link). */
+function cariIkutKodSahaja_(kod) {
+  var kodNormal = normalKod_(kod);
+  if (!kodNormal) return null;
+  var semua = bacaSemuaSekolah_();
+  for (var i = 0; i < semua.length; i++) {
+    if (normalKod_(semua[i].rekod.kodSekolah) === kodNormal) return semua[i];
+  }
+  return null;
+}
+
+/** Adakah nama link ini sudah digunakan sekolah lain? */
+function namaLinkDigunakan_(namaLink, kecualiBaris) {
+  var normal = normalKod_(namaLink);
+  if (!normal) return false;
+  var semua = bacaSemuaSekolah_();
+  for (var i = 0; i < semua.length; i++) {
+    if (kecualiBaris && semua[i].baris === kecualiBaris) continue;
+    if (semua[i].rekod.namaLink &&
+        normalKod_(semua[i].rekod.namaLink) === normal) return true;
+  }
+  return false;
+}
+
+/**
+ * Sahkan nama link sekolah: huruf kecil a-z, nombor dan sengkang
+ * sahaja; unik merentas semua sekolah dan tidak bertindih kod
+ * sekolah sekolah lain. Kosong = guna kod sekolah pada link.
+ * Pulangkan nama link ternormal (huruf kecil) atau "".
+ */
+function sahkanNamaLink_(namaLink, kecualiBaris) {
+  var nama = String(namaLink || "").trim().toLowerCase();
+  if (!nama) return "";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nama) || nama.length < 2 || nama.length > 40) {
+    throw new Error("Format nama link tidak sah. Guna huruf kecil a-z, nombor dan sengkang sahaja " +
+      "(cth: skselama atau sk-sungai-ular), 2 hingga 40 aksara, tanpa ruang.");
+  }
+  var semua = bacaSemuaSekolah_();
+  for (var i = 0; i < semua.length; i++) {
+    if (kecualiBaris && semua[i].baris === kecualiBaris) continue;
+    if (semua[i].rekod.namaLink &&
+        normalKod_(semua[i].rekod.namaLink) === normalKod_(nama)) {
+      throw new Error("Nama link " + nama + " sudah digunakan oleh sekolah lain. Pilih nama link lain.");
+    }
+    if (normalKod_(semua[i].rekod.kodSekolah) === normalKod_(nama)) {
+      throw new Error("Nama link " + nama + " bertindih dengan kod sekolah sekolah lain. Pilih nama link lain.");
+    }
+  }
+  return nama;
 }
 
 /** Tukar baris sheet menjadi objek rekod. */
@@ -795,6 +863,8 @@ function barisKeRekod_(baris) {
       rekod[medan] = formatNilaiMasa_(nilai);
     } else if (medan === "kodSekolah") {
       rekod[medan] = normalKod_(nilai);
+    } else if (medan === "namaLink") {
+      rekod[medan] = String(nilai || "").trim().toLowerCase();
     } else if (medan === "status") {
       rekod[medan] = String(nilai || STATUS_AKTIF).trim().toUpperCase() || STATUS_AKTIF;
     } else {
@@ -843,6 +913,7 @@ function bentukRekodUntukPemilik_(rekod) {
     sumberDatabase: rekod.sumberDatabase ||
       ((rekod.sheetId && rekod.driveFolderId) ? SUMBER_SEKOLAH : SUMBER_PEMILIK),
     kodMaster: rekod.kodMaster || "",
+    namaLink: rekod.namaLink || "",
     diciptaPada: rekod.diciptaPada,
     dikemasKiniPada: rekod.dikemasKiniPada
   };

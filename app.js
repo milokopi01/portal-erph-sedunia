@@ -4063,6 +4063,13 @@ function teksBakiHari(sekolah) {
   return "tamat " + Math.abs(sekolah.bakiHari) + " hari lalu";
 }
 
+function linkPortalSekolah(s) {
+  var nama = String((s && s.namaLink) || "").trim().toLowerCase() ||
+    String((s && s.kodSekolah) || "").trim();
+  return window.location.origin + window.location.pathname +
+    "?sekolah=" + encodeURIComponent(nama);
+}
+
 function paparSenaraiSekolah() {
   var jumlah = senaraiSekolahSemasa.length;
   var aktif = 0, tamat = 0, sekat = 0;
@@ -4105,11 +4112,15 @@ function paparSenaraiSekolah() {
         (s.emelPentadbir ? "<div><b>Emel pentadbir:</b> " + escapeHtml(s.emelPentadbir) + "</div>" : "") +
         (s.telefon ? "<div><b>Telefon:</b> " + escapeHtml(s.telefon) + "</div>" : "") +
         (s.catatan ? "<div><b>Catatan:</b> " + escapeHtml(s.catatan) + "</div>" : "") +
+        '<div><b>Link sekolah:</b> <span class="pp-link-sekolah">' +
+          escapeHtml(linkPortalSekolah(s)) + "</span></div>" +
         '<div><b>Kata laluan Master Admin:</b> <span id="pp-kodMasterKad' + indeks + '">••••••</span> ' +
           '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="tunjuk-kod" data-indeks="' + indeks + '">Tunjuk</button> ' +
           '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="salin-kod" data-indeks="' + indeks + '">Salin</button></div>' +
       "</div>" +
       '<div class="pp-butang-kad">' +
+        '<button type="button" class="pp-btn pp-kecil" data-tindakan="salin-link" data-indeks="' + indeks + '">SALIN LINK SEKOLAH</button>' +
+        '<button type="button" class="pp-btn pp-cyan pp-kecil" data-tindakan="buka-portal" data-indeks="' + indeks + '">BUKA PORTAL</button>' +
         '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="edit" data-indeks="' + indeks + '">Edit</button>' +
         '<button type="button" class="pp-btn pp-kecil" data-tindakan="lanjut" data-indeks="' + indeks + '">Lanjut Lesen</button>' +
         '<button type="button" class="pp-btn pp-cyan pp-kecil" data-tindakan="database" data-indeks="' + indeks + '">Database</button>' +
@@ -4129,7 +4140,23 @@ function paparSenaraiSekolah() {
       var sekolah = senaraiSekolahSemasa[parseInt(btn.getAttribute("data-indeks"), 10)];
       if (!sekolah) return;
       var tindakan = btn.getAttribute("data-tindakan");
-      if (tindakan === "edit") bukaBorangSekolah(sekolah);
+      if (tindakan === "salin-link") {
+        var linkSalin = linkPortalSekolah(sekolah);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(linkSalin).then(function () {
+            popupMesej("Link Disalin", "Link portal " + sekolah.namaSekolah +
+              " disalin:\n" + linkSalin, "pp-berjaya");
+          }).catch(function () {
+            popupMesej("Link Sekolah", linkSalin, "info");
+          });
+        } else {
+          popupMesej("Link Sekolah", linkSalin, "info");
+        }
+      }
+      else if (tindakan === "buka-portal") {
+        window.open(linkPortalSekolah(sekolah), "_blank");
+      }
+      else if (tindakan === "edit") bukaBorangSekolah(sekolah);
       else if (tindakan === "lanjut") lanjutLesen(sekolah);
       else if (tindakan === "database") lihatDatabase(sekolah);
       else if (tindakan === "reset-kod") resetKodMaster(sekolah);
@@ -4179,6 +4206,12 @@ function bukaBorangSekolah(sekolah) {
       '<label for="pp-fTamat">Tarikh tamat lesen</label>' +
       '<input type="date" id="pp-fTamat" value="' + escapeHtml(s.tarikhTamat || "") + '">' +
     "</div></div>" +
+    '<label for="pp-fNamaLink">Nama link sekolah (pilihan)</label>' +
+    '<input type="text" id="pp-fNamaLink" value="' + escapeHtml(s.namaLink || "") + '" placeholder="cth: skselama — kosong = guna kod sekolah">' +
+    '<p class="pp-mesej-modal">Link portal jadi <b>?sekolah=' + escapeHtml(s.namaLink || "skselama") + '</b>. ' +
+    'Huruf kecil a-z, nombor dan sengkang sahaja, unik untuk sekolah ini. ' +
+    'Kosongkan untuk guna kod sekolah pada link. Link kod sekolah asal tetap berfungsi. ' +
+    '<b>Jika nama link ditukar, link nama lama berhenti berfungsi</b> — beri link baharu kepada sekolah.</p>' +
     '<label for="pp-fSheetId">ID Sheet database sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fSheetId" value="' + escapeHtml(s.sheetId || "") + '" placeholder="Kosong = auto database pemilik">' +
     '<p class="pp-mesej-modal"><b>Kosong bermaksud auto database pemilik:</b> Sheet database berasingan akan dicipta automatik dalam akaun pemilik semasa simpan. Jika sekolah beri ID sendiri, cara salin: buka Google Sheet sekolah itu, alamatnya docs.google.com/spreadsheets/d/<b>ID-SHEET</b>/edit — bahagian selepas /d/ itulah ID. Boleh tampal URL penuh.</p>' +
@@ -4286,6 +4319,7 @@ function simpanSekolah(kodAsal) {
   var data = {
     namaSekolah: el("pp-fNama").value.trim(),
     kodSekolah: el("pp-fKod").value.trim().toUpperCase(),
+    namaLink: el("pp-fNamaLink").value.trim().toLowerCase(),
     tarikhTamat: el("pp-fTamat").value,
     kodMaster: el("pp-fKodMaster").value.trim(),
     sheetId: ekstrakIdGoogle(el("pp-fSheetId").value),
@@ -4296,9 +4330,19 @@ function simpanSekolah(kodAsal) {
     telefon: el("pp-fTelefon").value.trim(),
     catatan: el("pp-fCatatan").value.trim()
   };
+  // Popup tengah 3D di atas borang; borang tidak hilang.
   if (!data.namaSekolah || !data.kodSekolah) {
-    popupMesej("Maklumat Tidak Lengkap",
-      "Nama sekolah dan kod sekolah wajib diisi.", "pp-amaran");
+    Swal.fire("Maklumat Tidak Lengkap",
+      "Nama sekolah dan kod sekolah wajib diisi.", "warning");
+    return;
+  }
+  if (data.namaLink &&
+      (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.namaLink) ||
+       data.namaLink.length < 2 || data.namaLink.length > 40)) {
+    Swal.fire("Nama Link Tidak Sah",
+      "Guna huruf kecil a-z, nombor dan sengkang sahaja (cth: skselama), " +
+      "2 hingga 40 aksara, tanpa ruang. Kosongkan untuk guna kod sekolah.",
+      "warning");
     return;
   }
 
@@ -4330,6 +4374,10 @@ function simpanSekolah(kodAsal) {
       if (hasil.sekolah && hasil.sekolah.kodMaster) {
         kunci += "\nKata laluan Master Admin sekolah: " + hasil.sekolah.kodMaster +
           "\nBeri kata laluan ini kepada pentadbir sekolah bersama pautan portal sekolah mereka.";
+      }
+      if (hasil.sekolah) {
+        kunci += "\nLink portal sekolah: " + linkPortalSekolah(hasil.sekolah) +
+          "\nLink ini juga boleh disalin bila-bila masa dengan butang SALIN LINK SEKOLAH pada kad sekolah.";
       }
       popupMesej("Berjaya", (hasil.mesej || "Maklumat sekolah disimpan.") + kunci, "pp-berjaya");
     });
