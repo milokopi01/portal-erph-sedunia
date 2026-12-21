@@ -1,3 +1,9 @@
+KEMAS KINI TERKINI — MENU MASTER KEMAS PADAT (cache ?v=20261221-menumaster2)
+- Kad menu Master Admin dipadatkan: ikon bulat epoxy berwarna berbeza setiap fungsi di kiri, tajuk dan ringkasan pendek sebaris, tinggi kad sekata jauh lebih rendah, grid 2 lajur telefon dan 3-4 lajur komputer.
+- Lencana merah bilangan pendaftaran menunggu kekal jelas di bucu kad; kesan tekan epoxy; semua 10 butang menu, blok dalaman, butang kembali dan kekal selepas refresh berfungsi sama.
+- Code.gs tidak diubah — deploy semula tidak diperlukan untuk paparan menu ini.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — POINT MARKAH TIDAK KOSONG (cache ?v=20261221-point1)
 - Punca medan Pengiraan Markah kosong: sesi Master Admin yang dipulihkan membuka panel sebelum semakan lesen selesai, panggilan tetapan markah ditolak senyap, dan medan tiada nilai lalai dalam paparan.
 - Kini nilai lalai asal terpapar serta-merta (Hantar 10, Bintang 5, Refleksi 5, Konsisten 5, Hantar Awal 3), nilai tersimpan pelayan menggantikannya bila sampai, dan data panel dimuat semula selepas lesen aktif.
