@@ -2,19 +2,19 @@
 
 ## Model
 - Langganan tahunan, bukan jual fail/kod sumber.
-- SATU Apps Script dalam akaun pemilik untuk semua sekolah;
+- SATU pelayan portal dalam akaun pemilik untuk semua sekolah;
   sekolah tidak deploy apa-apa.
 - Satu app GitHub, pautan setiap sekolah `?sekolah=KODSEKOLAH`.
-- Rekod lesen dalam Sheet pemilik; database setiap sekolah
-  berasingan (ID sekolah sendiri dikongsi editor kepada akaun
-  pemilik, atau auto-cipta dalam folder Drive pemilik).
-- Tarikh tamat, sekatan, ID database dan kata laluan Master
+- Rekod lesen dalam rekod pemilik; pangkalan data portal setiap sekolah
+  berasingan (ID sekolah sendiri dikongsi akses edit kepada akaun
+  pemilik, atau auto-cipta dalam storan portal pemilik).
+- Tarikh tamat, sekatan, ID rekod dan kata laluan Master
   dikawal pemilik dalam panel pemilik; simpan terus berkuat kuasa.
 
 ## Onboarding sekolah
 1. Sekolah sahkan pakej dan bayar.
 2. Pemilik daftar sekolah dalam panel: kod, nama, tarikh tamat,
-   ID Sheet/folder atau kosong auto, kod Master jana automatik.
+   ID rekod/storan atau kosong auto, kod Master jana automatik.
 3. Beri pautan portal berkod sekolah + kata laluan Master
    kepada pentadbir sekolah.
 4. Pentadbir set nama/logo/warna, cipta kumpulan, tag emel guru.
@@ -22,13 +22,13 @@
    bintang, papan pendahulu.
 
 ## Operasi dan perbaharui
-- Sokongan WhatsApp; lihat ringkasan database dalam panel
+- Sokongan WhatsApp; lihat ringkasan rekod sekolah dalam panel
   pemilik untuk sokongan, direkod audit, dinyatakan dalam
   perjanjian lesen.
 - Peringatan 30 dan 7 hari sebelum tamat; bayar, pemilik lanjut
   dalam panel, portal hidup semula data kekal.
-- Tidak perbaharui: portal berhenti, data kekal dalam database
-  sekolah/pemilik mengikut sumber database mereka.
+- Tidak perbaharui: portal berhenti, data kekal dalam pangkalan data portal
+  sekolah/pemilik mengikut sumber rekod mereka.
 - Kata laluan Master lupa: pemilik lihat/reset dalam panel.
 
 ## Perlindungan

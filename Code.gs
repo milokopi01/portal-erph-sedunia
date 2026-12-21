@@ -277,8 +277,8 @@ function prosesLogoUntukSimpan_(logo, kodSekolah) {
     fail.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return "https://drive.google.com/thumbnail?id=" + fail.getId() + "&sz=w512";
   } catch (e) {
-    throw new Error("Logo tidak dapat disimpan dalam Drive pemilik. " +
-      "Semak folder Drive pemilik boleh diakses, kemudian cuba simpan semula. " +
+    throw new Error("Logo tidak dapat disimpan dalam storan portal pemilik. " +
+      "Semak storan portal pemilik boleh diakses, kemudian cuba simpan semula. " +
       "Maklumat lain dalam borang tidak hilang.");
   }
 }
@@ -665,7 +665,7 @@ function ciptaSheetDatabaseAuto_(rekod) {
   DriveApp.getFileById(ss.getId()).setSharing(
     DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
   rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
-    "Sheet database auto dicipta dalam akaun pemilik: " + nama +
+    "Pangkalan data portal auto dicipta dalam akaun pemilik: " + nama +
     " (ID " + ss.getId() + "), perkongsian pautan editor.");
   return ss.getId();
 }
@@ -682,7 +682,7 @@ function ciptaFolderDatabaseAuto_(rekod) {
   if (!folder) folder = DriveApp.createFolder(nama);
   folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
   rekodAudit_("ciptaDatabaseAuto", rekod.kodSekolah,
-    "Folder Drive auto dicipta dalam akaun pemilik: " + nama +
+    "Storan portal auto dicipta dalam akaun pemilik: " + nama +
     " (ID " + folder.getId() + "), perkongsian pautan editor.");
   return folder.getId();
 }
@@ -1207,7 +1207,7 @@ function kodMasterSah_(kod) {
 }
 const MESEJ_SETUP_MASTER = "Kata laluan Master Admin sekolah ini belum ditetapkan. " +
   "Sila hubungi pemilik sistem.";
-const MESEJ_SETUP_DATABASE = "Setup sekolah ini belum lengkap: ID Sheet dan folder Drive " +
+const MESEJ_SETUP_DATABASE = "Setup sekolah ini belum lengkap: ID rekod dan ID storan " +
   "belum ditetapkan pemilik sistem. Sila hubungi pentadbir sekolah atau pemilik sistem.";
 const MESEJ_LESEN_TAMAT = "Tempoh penggunaan portal sekolah ini telah tamat atau disekat. " +
   "Sila hubungi pentadbir sekolah untuk pembaharuan.";
@@ -1399,7 +1399,7 @@ function verifyUserLogin(email, password) {
       groups: accessList 
     };
 
-  } catch (err) { return { found: false, message: "Ralat: " + err.toString() }; }
+  } catch (err) { return { found: false, message: "Maklumat tidak dapat disemak buat masa ini. Cuba semula sebentar lagi." }; }
 }
 
 function registerUserToDrive(data) {
@@ -1437,7 +1437,7 @@ function registerUserToDrive(data) {
       groups: []
     };
   } catch (err) {
-    return { status: "error", message: "Gagal mendaftar: " + err.toString() };
+    return { status: "error", message: "Pendaftaran tidak berjaya. Cuba semula sebentar lagi." };
   }
 }
 
@@ -1459,7 +1459,7 @@ function backendCreateFolder(weekName, groupName) {
   if (!namaMingguSah_(weekName)) return { status: "error", message: MESEJ_FORMAT_MINGGU };
   try {
     const groupSheet = getSS().getSheetByName(SHEET_NAME_GROUPS);
-    if(!groupSheet) return { status: "error", message: "Tab 'groups' tiada." };
+    if(!groupSheet) return { status: "error", message: "Rekod kumpulan belum tersedia." };
     const groups = groupSheet.getDataRange().getValues();
     let targetParentId = dapatkanFolderId_();
     for(let i=1; i<groups.length; i++) { if(groups[i][0] === groupName) { targetParentId = groups[i][2]; break; } }
@@ -2107,7 +2107,7 @@ function backendGetMyGroups(data) {
     return { status: "success", name: nama || email, email: email,
       statusPengguna: statusPg || "AKTIF", groups: groups };
   } catch (err) {
-    return { status: "error", message: "Ralat menyemak kumpulan: " + err.toString() };
+    return { status: "error", message: "Kumpulan tidak dapat disemak buat masa ini. Cuba semula sebentar lagi." };
   }
 }
 
@@ -2509,7 +2509,7 @@ function backendGoogleLogin(data) {
       groups: groups
     };
   } catch (err) {
-    return { found: false, message: "Ralat log masuk Google: " + err.toString() };
+    return { found: false, message: "Log masuk tidak berjaya. Cuba semula sebentar lagi." };
   }
 }
 
@@ -2523,7 +2523,7 @@ function backendReorderWeeks(data) {
     if (!group || order.length === 0) return { status: "error", message: "Susunan minggu kosong." };
 
     const sheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
-    if (!sheet) return { status: "error", message: "Tab Folders tiada." };
+    if (!sheet) return { status: "error", message: "Rekod folder belum tersedia." };
     const rows = sheet.getDataRange().getValues();
 
     const posisi = [];
@@ -2628,7 +2628,7 @@ function backendRenameWeek(data) {
     if (!namaMingguSah_(newName)) return { status: "error", message: MESEJ_FORMAT_MINGGU };
 
     const sheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
-    if (!sheet) return { status: "error", message: "Tab Folders tiada." };
+    if (!sheet) return { status: "error", message: "Rekod folder belum tersedia." };
     if (cariBarisFolder_(sheet, newName, group)) {
       return { status: "error", message: "Folder '" + newName + "' sudah wujud dalam kumpulan ini." };
     }
@@ -2656,7 +2656,7 @@ function backendDeleteWeek(data) {
       return { status: "error", message: "Folder MAKLUMAT UTAMA dilindungi dan tidak boleh dipadam." };
     }
     const sheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
-    if (!sheet) return { status: "error", message: "Tab Folders tiada." };
+    if (!sheet) return { status: "error", message: "Rekod folder belum tersedia." };
     const jumpa = cariBarisFolder_(sheet, weekName, group);
     if (!jumpa) return { status: "error", message: "Folder '" + weekName + "' tidak dijumpai." };
 
@@ -3249,7 +3249,7 @@ function backendSimpanTetapanSekolah(data) {
 function doGet() {
   return responJson_({
     status: "ok",
-    perkhidmatan: "eRPH Komersial — satu Apps Script semua sekolah",
+    perkhidmatan: "eRPH Komersial — pelayan portal semua sekolah",
     mesej: "Pelayan berfungsi.",
     masa: masaSekarang_()
   });
@@ -3302,7 +3302,7 @@ function doPost(e) {
   } catch (ralat) {
     var mesejRalat = (ralat && ralat.message) ? String(ralat.message) : "";
     // Jangan papar ralat mentah Inggeris pelayan kepada pengguna.
-    if (!mesejRalat || /50000 characters|maximum of|Exception|Error:|undefined|null/i.test(mesejRalat)) {
+    if (!mesejRalat || /50000 characters|maximum of|Exception|Error:|undefined|null|Google|Sheet|Drive|Apps Script|Spreadsheet|database/i.test(mesejRalat)) {
       mesejRalat = "Maklumat tidak dapat disimpan. Cuba semula; " +
         "jika berterusan, semak tetapan sistem atau hubungi pemilik sistem.";
     }
@@ -3445,22 +3445,22 @@ function hantarTindakanSekolah_(action, data) {
 function sahkanIdDatabaseDiberi_(rekod) {
   if (rekod.sheetId) {
     if (!formatIdSah_(rekod.sheetId)) {
-      throw new Error("Format ID Sheet tidak sah. Semak ID Sheet dalam panel pemilik.");
+      throw new Error("Format ID rekod tidak sah. Semak ID rekod dalam panel pemilik.");
     }
     try { SpreadsheetApp.openById(rekod.sheetId).getName(); }
     catch (e) {
-      throw new Error("ID Sheet tidak boleh diakses oleh akaun pemilik. " +
-        "Pastikan Sheet itu dikongsi (editor) kepada akaun Google pemilik. Rekod TIDAK disimpan.");
+      throw new Error("ID rekod tidak boleh diakses oleh akaun pemilik. " +
+        "Pastikan rekod itu dikongsi akses edit kepada akaun pemilik. Rekod TIDAK disimpan.");
     }
   }
   if (rekod.driveFolderId) {
     if (!formatIdSah_(rekod.driveFolderId)) {
-      throw new Error("Format ID folder Drive tidak sah. Semak ID folder Drive dalam panel pemilik.");
+      throw new Error("Format ID storan tidak sah. Semak ID storan dalam panel pemilik.");
     }
     try { DriveApp.getFolderById(rekod.driveFolderId).getName(); }
     catch (e) {
-      throw new Error("ID folder Drive tidak boleh diakses oleh akaun pemilik. " +
-        "Pastikan folder itu dikongsi (editor) kepada akaun Google pemilik. Rekod TIDAK disimpan.");
+      throw new Error("ID storan tidak boleh diakses oleh akaun pemilik. " +
+        "Pastikan storan itu dikongsi akses edit kepada akaun pemilik. Rekod TIDAK disimpan.");
     }
   }
 }
@@ -3468,7 +3468,7 @@ function sahkanIdDatabaseDiberi_(rekod) {
 /** Pemilik lihat ringkasan database sekolah terus dari rekodnya. */
 function lihatDatabase_(data) {
   var kod = normalKod_(data.kodSekolah || data.kod);
-  if (!kod) throw new Error("Kod sekolah wajib diisi untuk lihat database.");
+  if (!kod) throw new Error("Kod sekolah wajib diisi untuk lihat rekod sekolah.");
   var jumpa = cariSekolah_(kod);
   if (!jumpa) throw new Error("Sekolah dengan kod " + kod + " tidak dijumpai.");
   var rekod = jumpa.rekod;
@@ -3487,17 +3487,17 @@ function lihatDatabase_(data) {
       statistik: statistik ? (statistik.data || statistik) : null
     };
     rekodAudit_("lihatDatabase", kod,
-      "Pemilik melihat ringkasan database " + rekod.namaSekolah +
+      "Pemilik melihat ringkasan rekod sekolah " + rekod.namaSekolah +
       " (kumpulan: " + ringkasan.bilanganKumpulan +
       ", pengguna: " + ringkasan.bilanganPengguna + ").");
     return { status: "ok", ringkasan: ringkasan,
-      mesej: "Ringkasan database " + rekod.namaSekolah + " berjaya dimuatkan." };
+      mesej: "Ringkasan rekod sekolah " + rekod.namaSekolah + " berjaya dimuatkan." };
   } catch (ralat) {
     var mesejRalat = (ralat && ralat.message) ? ralat.message : String(ralat);
     rekodAudit_("lihatDatabase", kod,
-      "Gagal lihat database " + rekod.namaSekolah + ": " + mesejRalat);
-    throw new Error("Tidak dapat membaca database sekolah " + rekod.namaSekolah +
-      ". Pastikan ID Sheet/folder dikongsi (editor) kepada akaun pemilik. (" + mesejRalat + ")");
+      "Gagal lihat rekod sekolah " + rekod.namaSekolah + ": " + mesejRalat);
+    throw new Error("Tidak dapat membaca rekod sekolah " + rekod.namaSekolah +
+      ". Pastikan ID rekod dan ID storan dikongsi akses edit kepada akaun pemilik.");
   } finally {
     KONTEKS_SEKOLAH = null;
     _ssCache = null; _ssCacheId = "";

@@ -1,17 +1,17 @@
-# Panduan eRPH Komersial — Satu Apps Script
+# Panduan eRPH Komersial — Satu pelayan portal
 
-Satu script sahaja untuk semua sekolah. Sekolah tidak deploy apa-apa.
+Satu pelayan sahaja untuk semua sekolah. Sekolah tidak deploy apa-apa.
 
-## Langkah 1 — Deploy satu script (sekali sahaja)
+## Langkah 1 — Deploy satu pelayan (sekali sahaja)
 
 1. Buka fail `Code.gs`. Di bahagian atas, tukar kata laluan pemilik
-   kepada kata laluan sendiri. ID Sheet lesen dan ID folder Drive
+   kepada kata laluan sendiri. ID rekod lesen dan ID storan
    pemilik sudah terisi — jangan usik.
-2. Buka `script.google.com` dalam akaun Google pemilik, klik
+2. Buka `panel pelayan pemilik` dalam akaun pemilik, klik
    **New project**, padam kod lalai, tampal seluruh `Code.gs`.
-3. Klik **Deploy → New deployment → Web app**. Execute as **Me**,
+3. Klik **Deploy → New deployment → Perkhidmatan web**. Execute as **Me**,
    Who has access **Anyone**. Klik Deploy dan benarkan akses.
-4. Salin URL Web App yang berakhir `/exec`.
+4. Salin URL perkhidmatan web yang berakhir `/exec`.
 
 Siap bila: URL `/exec` disalin. Buka URL itu dalam pelayar — mesej
 "Pelayan berfungsi" patut muncul.
@@ -31,12 +31,12 @@ sebelah-menyebelah dalam repo. Jangan upload `Code.gs`,
 
 1. Buka pautan khas panel pemilik pada index yang sama, contoh `https://kba1008.github.io/Erph/?pemilik=1`, masukkan kata laluan pemilik.
 2. Klik tambah sekolah: nama, kod sekolah, tarikh tamat.
-3. ID Sheet + ID folder Drive sekolah itu:
-   - Sekolah ada ID sendiri: tampal ID atau URL penuh. Sheet dan
-     folder itu mesti dikongsi **editor** kepada akaun Google
+3. ID rekod + ID storan sekolah itu:
+   - Sekolah ada ID sendiri: tampal ID atau URL penuh. rekod dan
+     storan itu mesti dikongsi **akses edit** kepada akaun
      pemilik, jika tidak simpan ditolak dengan mesej jelas.
-   - Kosongkan: database berasingan dicipta automatik dalam
-     folder Drive pemilik semasa simpan.
+   - Kosongkan: pangkalan data portal berasingan dicipta automatik dalam
+     storan portal pemilik semasa simpan.
 4. Kata laluan Master Admin kosongkan untuk dijana automatik unik.
 5. Simpan. Terus berkuat kuasa — tiada langkah hantar.
 6. Beri pentadbir sekolah pautan portal berkod mereka, contoh
@@ -44,12 +44,12 @@ sebelah-menyebelah dalam repo. Jangan upload `Code.gs`,
    kata laluan Master Admin sekolah itu.
 
 SK Selama didaftarkan sama seperti sekolah lain dengan kod
-KBA1008 dan ID Sheet/folder baharu yang pemilik tetapkan.
-Data lama hanya berpindah jika disalin manual ke database baharu.
+KBA1008 dan ID rekod/storan baharu yang pemilik tetapkan.
+Data lama hanya berpindah jika disalin manual ke pangkalan data portal baharu.
 
 ## Operasi harian
 
-- Lanjut/sekat lesen, edit ID database, lihat ringkasan database
+- Lanjut/sekat lesen, edit ID rekod, lihat ringkasan rekod sekolah
   dan audit: semua dalam panel pemilik, terus berkuat kuasa.
 - Sekolah lupa kata laluan Master: lihat pada kad sekolah atau
   tekan RESET KATA LALUAN MASTER, beri kod baharu.
@@ -61,10 +61,10 @@ Data lama hanya berpindah jika disalin manual ke database baharu.
 
 ## Had jujur
 
-- Script berjalan dalam akaun pemilik; kuota akaun pemilik
+- Pelayan berjalan dalam akaun pemilik; kuota akaun pemilik
   dikongsi semua sekolah.
-- Database auto dalam Drive pemilik dikongsi pautan editor.
-  Sekolah digalakkan beri ID sendiri dan kongsi editor hanya
+- Rekod auto dalam storan portal pemilik dikongsi pautan akses edit.
+  Sekolah digalakkan beri ID sendiri dan kongsi akses edit hanya
   kepada akaun pemilik untuk privasi lebih baik.
 - Kata laluan Master disimpan boleh dibaca pemilik untuk
   tujuan lihat/reset — nyatakan dalam perjanjian lesen.
@@ -102,7 +102,7 @@ LANGKAH PASANG KEMAS KINI INI
 2. Upload index.html, style.css, app.js ke GitHub. Zip
    eRPH-Upload-GitHub-Sahaja-3-Fail.zip hanya ada tiga fail
    ini dan selamat diupload semua isinya.
-3. Code.gs berubah: tampal semula dalam Apps Script dan
+3. Code.gs berubah: tampal semula dalam pelayan portal dan
    Deploy > Manage deployments > Edit > New version supaya
    URL kekal sama. JANGAN upload Code.gs ke GitHub awam —
    kata laluan pemilik ada di dalamnya. Jika Code.gs pernah
@@ -146,6 +146,6 @@ KEMAS KINI LOG MASUK GOOGLE SAHAJA (2026-12-21)
   sekolah / WhatsApp bantuan.
 - Langkah pasang: salin API_URL baris 5 live ke index.html
   baharu, upload index.html + style.css + app.js ke GitHub
-  (zip selamat 3 fail), tampal Code.gs dalam Apps Script
+  (zip selamat 3 fail), tampal Code.gs dalam pelayan portal
   dan deploy New version. Jangan upload Code.gs ke GitHub
   awam.

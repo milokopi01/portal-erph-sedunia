@@ -1,16 +1,16 @@
 /* ================================================================
    eRPH Komersial Multi-Sekolah — app.js
    Satu app untuk semua sekolah pelanggan. Pautan sekolah:
-   ?sekolah=KODSEKOLAH. Semua permintaan pergi ke SATU Apps
-   Script (baris 5 index.html) bersama kod sekolah; nama/logo/
-   warna dan tarikh lesen datang dari script yang sama.
+   ?sekolah=KODSEKOLAH. Semua permintaan pergi ke pelayan portal
+   (baris 5 index.html) bersama kod sekolah; nama/logo/
+   warna dan tarikh lesen datang dari pelayan yang sama.
    Fail ini mesti diletak sebelah index.html dalam repo yang sama.
    ================================================================ */
         /* -------------------------------------------------------------------------- */
         /*             ZONA PERTAHANAN KOD RAHSIA (OBFUSCATE BLOK INI)                */
         /* -------------------------------------------------------------------------- */
         const SECURE_CORE = {
-            // Alamat SATU Apps Script untuk semua sekolah.
+            // Alamat pelayan portal untuk semua sekolah.
             API_URL: CONFIG.API_URL,
 
             // PERTAHANAN ANTI-CURI
@@ -266,7 +266,7 @@
             const status = document.getElementById('statusLogoTetapan');
             if (!status) return;
             status.textContent = logoTetapanSemasa.indexOf('data:image/') === 0
-                ? 'Logo dimuat naik dan akan disimpan dalam Drive pemilik bersama tetapan.'
+                ? 'Logo dimuat naik dan akan disimpan dalam storan portal pemilik bersama tetapan.'
                 : (logoTetapanSemasa ? 'Logo guna URL di atas.' : 'Belum ada logo. Muat naik imej atau tampal URL logo.');
         }
         function muatNaikLogoTetapan(input) {
@@ -317,7 +317,7 @@
             if (popup) popup.classList.add('hidden');
             document.body.style.overflow = 'hidden';
         }
-        // Pautan tanpa kod sekolah: tiada database mana-mana sekolah
+        // Pautan tanpa kod sekolah: tiada rekod mana-mana sekolah
         // dimuat. Pengguna masukkan kod sekolah rasmi mereka.
         function paparSkrinKodSekolah(tajukKhas, mesejKhas) {
             lesenKomersialAktif = false;
@@ -1462,7 +1462,7 @@
                         return JSON.parse(text);
                     } catch (e) {
                         if (text.includes("<!DOCTYPE html>") || text.includes("google.com/accounts")) {
-                            throw new Error("RALAT DEPLOYMENT: App ini WAJIB set 'Who has access' = 'Anyone'. Jangan guna 'Restricted' kerana ia menghalang PWA menghubungi server.");
+                            throw new Error("Pelayan portal tidak dapat dihubungi. Sila hubungi pemilik sistem.");
                         }
                         throw new Error("Respon pelayan bukan JSON: " + text.substring(0, 50) + "...");
                     }
@@ -1815,7 +1815,7 @@
                 try { localStorage.setItem('erph_link_ai_' + user.email, bersih); } catch (e) {}
                 paparStatusLinkAI();
                 Swal.fire('Link Dikunci Pada Peranti Ini 🔒',
-                    'Penjana AI anda sendiri akan dibuka selepas ini. Untuk link kekal pada akaun di semua peranti, admin perlu deploy code.gs baharu sebagai New version.', 'success');
+                    'Penjana AI anda sendiri akan dibuka selepas ini. Untuk link kekal pada akaun di semua peranti, pentadbir sistem perlu mengemas kini pelayan portal.', 'success');
             } else Swal.fire('Ralat', res ? res.message : 'Gagal simpan link', 'error');
         }
         async function padamLinkAISendiri() {
@@ -2594,7 +2594,7 @@
         }
 
         // Master Admin sekolah tukar kata laluan sendiri; rekod
-        // pemilik dalam script yang sama terus dikemas kini.
+        // pemilik dalam pelayan yang sama terus dikemas kini.
         async function tukarKodMasterSendiri() {
             const semasa = document.getElementById('kodMasterSemasa').value;
             const baharu = document.getElementById('kodMasterBaharu').value.trim();
@@ -3407,7 +3407,7 @@
         }
 
         async function deleteMasterGroup(gName) {
-            const r = await Swal.fire({ title: "AMARAN!", html: "Anda pasti mahu memadam sekolah/kumpulan '"+gName+"'?<br>Semua guru di bawah kumpulan ini akan ditarik akses sistem dengan serta merta.<br><br>(Nota: Fail dalam Google Drive kekal selamat dan tidak dibuang)", icon: "warning", showCancelButton: true, confirmButtonColor: "#d33", confirmButtonText: "Ya, Padam" });
+            const r = await Swal.fire({ title: "AMARAN!", html: "Anda pasti mahu memadam sekolah/kumpulan '"+gName+"'?<br>Semua guru di bawah kumpulan ini akan ditarik akses sistem dengan serta merta.<br><br>(Nota: Fail dalam storan portal kekal selamat dan tidak dibuang)", icon: "warning", showCancelButton: true, confirmButtonColor: "#d33", confirmButtonText: "Ya, Padam" });
             if (r.isConfirmed) {
                 showLoading(true, "MEMADAM KUMPULAN...");
                 const res = await runAPI('deleteGroup', { groupName: gName });
@@ -4622,7 +4622,7 @@
                     : "Tidak diterima. Taip nombor minggu 1 hingga 44 sahaja."
             });
             if (newName && normalNamaMinggu(newName) !== normalNamaMinggu(weekName)) {
-                showLoading(true, "RENAME FOLDER & DRIVE...");
+                showLoading(true, "MENUKAR NAMA FOLDER...");
                 const res = await runAPI('renameWeek', { oldName: weekName, newName: normalNamaMinggu(newName), group: user.activeGroup });
                 showLoading(false);
                 if(res && res.status==='success') {
@@ -4637,14 +4637,14 @@
         async function deleteWeekPrompt(weekName) {
             const r = await Swal.fire({
                 title: 'AMARAN PADAM FOLDER!',
-                html: "Anda pasti mahu memadam folder <b>"+weekName+"</b> dari Google Drive?<br>Semua data berkaitan akan hilang dari sistem ini.",
+                html: "Anda pasti mahu memadam folder <b>"+weekName+"</b> dari storan portal?<br>Semua data berkaitan akan hilang dari sistem ini.",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'YA, PADAM TERUS!'
             });
             if(r.isConfirmed) {
-                showLoading(true, "MEMADAM FOLDER DRIVE...");
+                showLoading(true, "MEMADAM FOLDER...");
                 const res = await runAPI('deleteWeek', { weekName: weekName, group: user.activeGroup });
                 showLoading(false);
                 if(res && res.status==='success') {
@@ -4660,7 +4660,7 @@
         async function deleteRPH(fileId, fileName) {
              const r = await Swal.fire({
                 title: 'Padam Fail?',
-                text: "Fail '"+fileName+"' akan dipadam dari Google Drive.",
+                text: "Fail '"+fileName+"' akan dipadam dari storan portal.",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
@@ -4821,13 +4821,12 @@ function panggilApi(action, data) {
   }
   if (!API_URL) {
     return Promise.reject(new Error(
-      "API_URL baris 5 belum diisi. " +
-      "Isi URL Web App satu script pada baris 5 index.html dahulu."));
+      "Alamat pelayan portal belum ditetapkan. Sila hubungi pemilik sistem."));
   }
   var badan = Object.assign({}, data || {}, { kataLaluanPemilik: kataLaluanPemilik });
   var janjiPemilik = fetch(API_URL, {
     method: "POST",
-    // text/plain mengelakkan preflight CORS pada Web App Apps Script.
+    // text/plain mengelakkan preflight CORS pada pelayan portal.
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ action: action, data: badan })
   }).then(function (respon) {
@@ -4925,8 +4924,8 @@ function muatSenaraiSekolah() {
 function lencanaDatabase(s) {
   var auto = s.sumberDatabase === "PEMILIK" || !s.sheetId || !s.driveFolderId;
   return auto
-    ? ' <span class="pp-lencana pp-db-pemilik">DATABASE PEMILIK (AUTO)</span>'
-    : ' <span class="pp-lencana pp-db-sekolah">DATABASE SEKOLAH</span>';
+    ? ' <span class="pp-lencana pp-db-pemilik">REKOD PEMILIK (AUTO)</span>'
+    : ' <span class="pp-lencana pp-db-sekolah">REKOD SEKOLAH</span>';
 }
 
 function lencanaStatus(sekolah) {
@@ -5020,10 +5019,10 @@ function paparSenaraiSekolah() {
       (s.catatan ? '<div class="pp-catatan"><b>Catatan:</b> ' + escapeHtml(s.catatan) + "</div>" : "") +
       '<details class="pp-teknikal"><summary>Maklumat teknikal</summary>' +
         '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
-          '<span class="pp-info-label">ID Sheet</span><span class="pp-mono">' + escapeHtml(pendekId(s.sheetId)) + "</span></div>" +
+          '<span class="pp-info-label">ID rekod</span><span class="pp-mono">' + escapeHtml(pendekId(s.sheetId)) + "</span></div>" +
           (s.sheetId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-sheet" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
         '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
-          '<span class="pp-info-label">ID Folder Drive</span><span class="pp-mono">' + escapeHtml(pendekId(s.driveFolderId)) + "</span></div>" +
+          '<span class="pp-info-label">ID storan</span><span class="pp-mono">' + escapeHtml(pendekId(s.driveFolderId)) + "</span></div>" +
           (s.driveFolderId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-folder" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
       "</details>" +
       '<div class="pp-butang-kad pp-butang-utama">' +
@@ -5033,7 +5032,7 @@ function paparSenaraiSekolah() {
       "</div>" +
       '<div class="pp-butang-kad pp-butang-kedua">' +
         '<button type="button" class="pp-btn" data-tindakan="lanjut" data-indeks="' + indeks + '">Lanjut Lesen</button>' +
-        '<button type="button" class="pp-btn pp-cyan" data-tindakan="database" data-indeks="' + indeks + '">Database</button>' +
+        '<button type="button" class="pp-btn pp-cyan" data-tindakan="database" data-indeks="' + indeks + '">Rekod</button>' +
         '<button type="button" class="pp-btn pp-kuning" data-tindakan="reset-kod" data-indeks="' + indeks + '">Reset Master</button>' +
       "</div>" +
       '<div class="pp-butang-kad pp-butang-bahaya">' +
@@ -5136,12 +5135,12 @@ function bukaBorangSekolah(sekolah) {
     'Huruf kecil a-z, nombor dan sengkang sahaja, unik untuk sekolah ini. ' +
     'Kosongkan untuk guna kod sekolah pada link. Link kod sekolah asal tetap berfungsi. ' +
     '<b>Jika nama link ditukar, link nama lama berhenti berfungsi</b> — beri link baharu kepada sekolah.</p>' +
-    '<label for="pp-fSheetId">ID Sheet database sekolah (pilihan)</label>' +
+    '<label for="pp-fSheetId">ID rekod sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fSheetId" value="' + escapeHtml(s.sheetId || "") + '" placeholder="Kosong = auto cipta">' +
-    '<p class="pp-mesej-modal"><b>Kosong bermaksud auto database pemilik:</b> Sheet database berasingan akan dicipta automatik dalam akaun pemilik semasa simpan. Jika sekolah beri ID sendiri, cara salin: buka Google Sheet sekolah itu, alamatnya docs.google.com/spreadsheets/d/<b>ID-SHEET</b>/edit — bahagian selepas /d/ itulah ID. Boleh tampal URL penuh.</p>' +
-    '<label for="pp-fFolderId">ID folder Google Drive sekolah (pilihan)</label>' +
+    '<p class="pp-mesej-modal"><b>Kosong bermaksud rekod auto pemilik:</b> pangkalan data portal berasingan akan dicipta automatik dalam akaun pemilik semasa simpan. Jika sekolah beri ID sendiri, tampal ID rekod atau URL penuh yang diberi.</p>' +
+    '<label for="pp-fFolderId">ID storan sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fFolderId" value="' + escapeHtml(s.driveFolderId || "") + '" placeholder="Kosong = auto cipta">' +
-    '<p class="pp-mesej-modal"><b>Kosong bermaksud auto database pemilik:</b> folder Drive berasingan dicipta automatik dalam akaun pemilik. Nota privasi: database auto pemilik dikongsi pautan editor — sesiapa yang ada pautan boleh edit, jadi sekolah digalakkan beri ID sendiri dan kongsi (editor) kepada akaun pemilik. Simpan terus berkuat kuasa.</p>' +
+    '<p class="pp-mesej-modal"><b>Kosong bermaksud storan auto pemilik:</b> storan portal berasingan dicipta automatik dalam akaun pemilik. Nota privasi: rekod auto pemilik dikongsi pautan akses edit — sesiapa yang ada pautan boleh mengubahnya, jadi sekolah digalakkan beri ID sendiri dan kongsi akses edit kepada akaun pemilik sahaja. Simpan terus berkuat kuasa.</p>' +
     '<label for="pp-fKodMaster">Kata laluan Master Admin sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fKodMaster" value="' + escapeHtml(s.kodMaster || "") + '" placeholder="Kosong = auto jana">' +
     '<p class="pp-mesej-modal">Kod unik sekolah ini untuk Akses Master Admin. Kosongkan semasa daftar untuk dijana automatik. Master Admin sekolah boleh tukar sendiri di portal mereka; jika mereka lupa, pemilik boleh lihat kata laluan semasa pada kad sekolah dan reset dengan butang RESET KATA LALUAN MASTER. Simpan terus berkuat kuasa.</p>' +
@@ -5204,7 +5203,7 @@ function bukaBorangSekolah(sekolah) {
     var status = el("pp-statusLogo");
     if (status) status.textContent =
       logoBorangSemasa.indexOf("data:image/") === 0
-        ? "Logo dimuat naik dan akan disimpan dalam Drive pemilik bersama rekod sekolah."
+        ? "Logo dimuat naik dan akan disimpan dalam storan portal pemilik bersama rekod sekolah."
         : (logoBorangSemasa ? "Logo guna URL di atas."
            : "PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.");
   }
@@ -5284,7 +5283,7 @@ function simpanSekolah(kodAsal) {
   }
 
   // Borang kekal terbuka semasa simpan supaya maklumat tidak
-  // hilang jika pelayan/Drive gagal; hanya butang dinyahaktif.
+  // hilang jika pelayan gagal; hanya butang dinyahaktif.
   var btnSimpan = el("pp-btnBorangSimpan");
   var teksBtnAsal = btnSimpan ? btnSimpan.textContent : "";
   if (btnSimpan) {
@@ -5384,7 +5383,7 @@ function padamSekolah(sekolah) {
   });
 }
 
-/* Ambil ID dari ID terus atau URL penuh Sheet/folder Drive. */
+/* Ambil ID dari ID terus atau URL penuh rekod/storan. */
 function ekstrakIdGoogle(nilai) {
   var teks = String(nilai || "").trim();
   var m = teks.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/) ||
@@ -5420,7 +5419,7 @@ function resetKodMaster(sekolah) {
 }
 
 function lihatDatabase(sekolah) {
-  popupMemuatkan("Memuatkan ringkasan database " + sekolah.namaSekolah + "…");
+  popupMemuatkan("Memuatkan ringkasan rekod sekolah " + sekolah.namaSekolah + "…");
   panggilApi("lihatDatabase", { kodSekolah: sekolah.kodSekolah })
     .then(function (hasil) {
       var r = hasil.ringkasan || {};
@@ -5434,7 +5433,7 @@ function lihatDatabase(sekolah) {
         : '<p class="pp-mesej-modal">Statistik tidak dapat dimuatkan' +
           (r.ralatStatistik ? ": " + escapeHtml(r.ralatStatistik) : ".") + "</p>";
       paparModal(
-        "<h3>Ringkasan Database</h3>" +
+        "<h3>Ringkasan Rekod Sekolah</h3>" +
         '<p class="pp-mesej-modal">' + escapeHtml(r.namaSekolah || sekolah.namaSekolah) +
           " (" + escapeHtml(r.kodSekolah || sekolah.kodSekolah) + ")</p>" +
         '<table class="pp-jadual-ringkasan">' +
@@ -5451,7 +5450,7 @@ function lihatDatabase(sekolah) {
       el("pp-btnModalTutup").addEventListener("click", tutupModal);
     })
     .catch(function (ralat) {
-      popupMesej("Database Tidak Dapat Dibaca", ralat.message, "pp-ralat");
+      popupMesej("Rekod Tidak Dapat Dibaca", ralat.message, "pp-ralat");
     });
 }
 

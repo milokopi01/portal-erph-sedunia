@@ -1,3 +1,11 @@
+KEMAS KINI TERKINI — AYAT NEUTRAL STORAN PORTAL (cache ?v=20261221-neutral1)
+- Semua paparan portal, panel pemilik, panel Master, popup, mesej ralat pelayan dan dokumen dalam pakej ini kini guna ayat neutral: pangkalan data portal, storan portal, rekod sekolah, ID rekod dan ID storan. Jenis storan sebenar tidak dinyatakan dalam paparan.
+- Label kad sekolah dan borang panel pemilik ditukar neutral; lencana sumber rekod dan butang ringkasan rekod sekolah turut dineutralkan. Fungsi kekal sama.
+- Ralat mentah pelayan tidak lagi dipapar kepada pengguna; mesej ralat kini ayat Melayu neutral.
+- Code.gs BERUBAH: selepas publish, tampal fail pelayan terkini dan deploy New version pada deployment sedia ada (URL kekal sama) supaya mesej neutral pelayan berkuat kuasa.
+- Zip dipaparkan di chat dahulu. Jangan publish sehingga pemilik kata publish.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — PANEL PEMILIK GEMPAK (cache ?v=20261221-pemilikgempak1)
 - Skrin Log Masuk Pemilik gempak profesional: hero gradient epoxy logo eRPH besar dengan lencana PUSAT KAWALAN PEMILIK, kad log masuk di tengah skrin telefon dan komputer, latar corak grid dan cahaya halus, ikon kunci bulat, butang Masuk Panel besar epoxy.
 - Nota teknikal sessionStorage dibuang, diganti ayat neutral: Akses pemilik sahaja, kata laluan disemak dengan selamat pada setiap tindakan. Tiada lagi ruang kosong pelik separuh skrin.
@@ -8,13 +16,13 @@ KEMAS KINI TERKINI — PANEL PEMILIK GEMPAK (cache ?v=20261221-pemilikgempak1)
 - Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
 
 KEMAS KINI TERKINI — PRESTASI PENGGUNA SERENTAK (cache ?v=20261221-prestasi1)
-- Cache berlapis: rekod lesen dicache pelayan 45 saat (200 semak lesen mock hanya buka spreadsheet sekali), senarai kumpulan/pengguna/papan pendahulu/matrik/tetapan cache 45-60 saat diskop sekolah dan dibatalkan automatik bila data ditulis; data besar dipecah ketul supaya cache tidak gagal senyap melebihi had 100KB.
+- Cache berlapis: rekod lesen dicache pelayan 45 saat (200 semak lesen mock hanya buka rekod portal sekali), senarai kumpulan/pengguna/papan pendahulu/matrik/tetapan cache 45-60 saat diskop sekolah dan dibatalkan automatik bila data ditulis; data besar dipecah ketul supaya cache tidak gagal senyap melebihi had 100KB.
 - Kunci global hanya untuk tulisan pendek: muat naik fail, cipta folder minggu, daftar kumpulan dan log masuk Google berjalan selari merentas sekolah; append rekod kritikal kekal dikunci pendek.
-- Bacaan Sheet kolum perlu sahaja dan memo dalam satu permintaan; status pengguna menunggu dicache; thumbnail lebih ringan (320px) dan dimuat hanya bila kad hampir nampak.
+- Bacaan rekod kolum perlu sahaja dan memo dalam satu permintaan; status pengguna menunggu dicache; thumbnail lebih ringan (320px) dan dimuat hanya bila kad hampir nampak.
 - Telefon: papan pendahulu/matrik awam papar cache peranti serta-merta kemudian segar senyap, permintaan sama digabung, carian didebounce, muat naik dua fail selari, animasi hormati kurang gerakan.
-- Ujian beban mock 7/7: 200 papan pendahulu tiada bacaan Sheet tambahan selepas cache panas; regresi frontend 25/25, panel pemilik 14/14, menu Master 42/42, kelulusan 18/18, point 9/9, link 13/13, logo 20/20, sesi 6/6, satu script 20/20.
+- Ujian beban mock 7/7: 200 papan pendahulu tiada bacaan rekod tambahan selepas cache panas; regresi frontend 25/25, panel pemilik 14/14, menu Master 42/42, kelulusan 18/18, point 9/9, link 13/13, logo 20/20, sesi 6/6, satu pelayan 20/20.
 - Code.gs BERUBAH: selepas publish, tampal Code.gs terkini dan deploy New version pada deployment sedia ada (URL kekal sama) supaya pengoptimuman pelayan berkuat kuasa.
-- Had jujur: Google Sheet/Drive dan kuota akaun pemilik tetap ada had; cache mengurangkan beban berulang dengan banyak tetapi bukan tanpa had. Jika sekolah sangat banyak dan serentak pada minit sama, muat naik fail besar tetap tertakluk kuota Drive/Apps Script akaun pemilik.
+- Had jujur: pangkalan data dan storan portal dan kuota akaun pemilik tetap ada had; cache mengurangkan beban berulang dengan banyak tetapi bukan tanpa had. Jika sekolah sangat banyak dan serentak pada minit sama, muat naik fail besar tetap tertakluk kuota storan dan pelayan portal akaun pemilik.
 - Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
 
 KEMAS KINI TERKINI — MENU MASTER IKON BULAT ATAS TENGAH (cache ?v=20261221-menumaster3)
@@ -52,7 +60,7 @@ KEMAS KINI TERKINI — AUDIT PAPARAN TELEFON SEMUA SKRIN (cache ?v=20261221-tele
 - Tiada limpahan mendatar halaman pada semua skrin telefon; paparan komputer disemak tidak rosak. Code.gs tidak diubah dalam kemas kini paparan ini — deploy semula tidak diperlukan untuk perubahan telefon ini.
 - Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail dalam zip ini, rata tanpa folder).
 
-eRPH KOMERSIAL — SATU APPS SCRIPT UNTUK SEMUA SEKOLAH
+eRPH KOMERSIAL — SATU PELAYAN PORTAL UNTUK SEMUA SEKOLAH
 =====================================================
 
 KEMAS KINI TERKINI — PENGESAHAN PENDAFTARAN WAJIB
@@ -72,7 +80,7 @@ KEMAS KINI TERKINI — PENGESAHAN PENDAFTARAN WAJIB
   akan kembali MENUNGGU dan muncul dalam senarai kelulusan
   Master Admin untuk disahkan. Pengguna lama sebelum aliran
   kelulusan kekal aktif.
-- WAJIB: tampal Code.gs terkini dalam Apps Script dan deploy
+- WAJIB: tampal Code.gs terkini dalam pelayan portal dan deploy
   New version pada deployment sedia ada supaya sekatan pelayan
   berkuat kuasa. API_URL baris 5 index.html sudah kekal nilai
   live sedia ada — jangan kosongkan.
@@ -86,23 +94,23 @@ STRUKTUR PAKEJ
   app.js            Logik portal (upload GitHub).
   Panel pemilik duduk dalam index.html yang sama,
   dibuka dengan pautan khas ?pemilik=1 sahaja.
-  Code.gs               SATU Apps Script: pelayan lesen +
+  Code.gs               SATU pelayan portal: pelayan lesen +
                         pelayan semua sekolah. Tampal dalam
-                        Apps Script akaun pemilik sahaja.
+                        pelayan portal akaun pemilik sahaja.
   PANDUAN-KOMERSIAL.md  Panduan pasang langkah demi langkah.
   SOP-Komersial-eRPH-Sekolah.md  SOP model komersial.
 
 CARA RINGKAS
 ------------
 1. Tukar kata laluan pemilik di bahagian atas Code.gs.
-   ID Sheet lesen dan ID folder Drive pemilik sudah terisi.
-2. Deploy Code.gs SEKALI sebagai Web App dalam akaun pemilik
+   ID rekod lesen dan ID storan pemilik sudah terisi.
+2. Deploy Code.gs SEKALI sebagai perkhidmatan web dalam akaun pemilik
    (Execute as: Me, Who has access: Anyone). Salin URL /exec.
 3. Isi URL itu pada baris 5 index.html sahaja.
    Upload tiga fail app ke satu repo GitHub.
-4. Daftar setiap sekolah dalam panel pemilik. Isi ID Sheet +
-   ID folder Drive sekolah itu, atau kosongkan untuk database
-   auto-cipta berasingan dalam folder Drive pemilik.
+4. Daftar setiap sekolah dalam panel pemilik. Isi ID rekod +
+   ID storan sekolah itu, atau kosongkan untuk pangkalan data portal
+   auto-cipta berasingan dalam storan portal pemilik.
    Simpan terus berkuat kuasa — tiada butang hantar, sekolah
    tidak deploy apa-apa.
 5. Beri pautan ?sekolah=KODSEKOLAH dan kata laluan Master
@@ -110,9 +118,9 @@ CARA RINGKAS
 
 NOTA PENTING
 ------------
-- Script berjalan dalam akaun pemilik. Sheet/folder ID yang
-  diberi sekolah mesti dikongsi (editor) kepada akaun Google
-  pemilik supaya script boleh mengaksesnya.
+- Pelayan berjalan dalam akaun pemilik. rekod/storan ID yang
+  diberi sekolah mesti dikongsi akses edit kepada akaun
+  pemilik supaya pelayan boleh mengaksesnya.
 - Kuota akaun pemilik dikongsi semua sekolah pelanggan.
 - Kata laluan Master setiap sekolah unik, boleh ditukar
   sekolah sendiri, dan pemilik boleh lihat/reset dalam panel.
@@ -128,26 +136,25 @@ KEMAS KINI LOGO SEKOLAH (muat naik imej)
   butang BUANG LOGO. Medan URL logo kekal sebagai pilihan;
   muat naik menggantikan URL. Logo dikecilkan automatik
   dalam pelayar, disimpan sebagai fail imej dalam folder
-  "Logo Sekolah eRPH" dalam Drive pemilik, dan rekod
+  "Logo Sekolah eRPH" dalam storan portal pemilik, dan rekod
   sekolah hanya simpan URL logo pendek itu; portal sekolah
   memaparkannya pada bar atas. Ganti logo: fail logo lama
-  dalam Drive dibuang automatik selepas simpan berjaya.
+  dalam storan portal dibuang automatik selepas simpan berjaya.
 - Master Admin sekolah juga boleh muat naik logo dalam
   Tetapan Sekolah portal mereka, cara yang sama.
 - Fail GitHub: index.html, style.css, app.js.
   PENTING: API_URL baris 5 index.html dalam repo live sudah
   diisi — salin URL sedia ada itu ke baris 5 index.html
   baharu ini dahulu, jangan timpa dengan baris kosong.
-- Code.gs berubah (logo muat naik disimpan ke Drive pemilik): tampal
-  semula dalam Apps Script dan Deploy > Manage deployments
+- Code.gs berubah (logo muat naik disimpan ke storan portal pemilik): tampal
+  semula dalam pelayan portal dan Deploy > Manage deployments
   > Edit > New version (URL kekal sama). Jangan upload
   Code.gs ke GitHub awam.
 
 PEMBETULAN RALAT DAFTAR SEKOLAH (logo)
 -------------------------------------
 - Ralat "maximum of 50000 characters in a single cell"
-  dibaiki: logo muat naik tidak lagi disimpan dalam sel
-  Sheet. Selepas pasang kemas kini ini (tiga fail GitHub
+  dibaiki: logo muat naik tidak lagi disimpan dalam rekod. Selepas pasang kemas kini ini (tiga fail GitHub
   + Code.gs deploy New version), daftar semula sekolah
   dengan logo seperti biasa.
 
@@ -169,7 +176,7 @@ KEMAS KINI LINK SEKOLAH + NAMA LINK
      live ke baris 5 index.html baharu ini dahulu, jangan
      timpa dengan baris kosong.
   2. Upload index.html, style.css, app.js ke GitHub.
-  3. Tampal semula Code.gs dalam Apps Script dan Deploy >
+  3. Tampal semula Code.gs dalam pelayan portal dan Deploy >
      Manage deployments > Edit > New version supaya URL
      kekal sama. Jangan upload Code.gs ke GitHub awam.
   4. Hard refresh (Ctrl+Shift+R), buka panel pemilik,
@@ -205,7 +212,7 @@ LANGKAH PASANG KEMAS KINI INI
 2. Upload index.html, style.css, app.js ke GitHub. Zip
    eRPH-Upload-GitHub-Sahaja-3-Fail.zip hanya ada tiga fail
    ini dan selamat diupload semua isinya.
-3. Code.gs berubah: tampal semula dalam Apps Script dan
+3. Code.gs berubah: tampal semula dalam pelayan portal dan
    Deploy > Manage deployments > Edit > New version supaya
    URL kekal sama. JANGAN upload Code.gs ke GitHub awam —
    kata laluan pemilik ada di dalamnya. Jika Code.gs pernah
@@ -249,7 +256,7 @@ KEMAS KINI LOG MASUK GOOGLE SAHAJA (2026-12-21)
   sekolah / WhatsApp bantuan.
 - Langkah pasang: salin API_URL baris 5 live ke index.html
   baharu, upload index.html + style.css + app.js ke GitHub
-  (zip selamat 3 fail), tampal Code.gs dalam Apps Script
+  (zip selamat 3 fail), tampal Code.gs dalam pelayan portal
   dan deploy New version. Jangan upload Code.gs ke GitHub
   awam.
 
@@ -270,7 +277,7 @@ KEMAS KINI NAMA PENUH SEMASA DAFTAR
   Senarai Pengguna (butang pensel Edit Nama Penuh).
 - Langkah pasang: salin API_URL baris 5 live ke index.html
   baharu, upload SEMUA fail zip ini ke GitHub sebagai
-  backup, tampal Code.gs dalam Apps Script dan deploy
+  backup, tampal Code.gs dalam pelayan portal dan deploy
   New version pada deployment sedia ada, hard refresh.
 
 KELULUSAN PENDAFTARAN — SATU GURU SATU EMEL
@@ -305,13 +312,13 @@ KELULUSAN PENDAFTARAN — SATU GURU SATU EMEL
   juga ada pada setiap pengguna.
 - Langkah pasang: salin API_URL baris 5 live ke index.html
   baharu, upload SEMUA fail zip ini ke GitHub sebagai
-  backup, tampal Code.gs dalam Apps Script dan deploy
+  backup, tampal Code.gs dalam pelayan portal dan deploy
   New version pada deployment sedia ada, hard refresh.
   Kolum Status (H) tab user dicipta automatik; kosong =
   pengguna lama AKTIF.
 
 KEMAS KINI KAD SEKOLAH PANEL PEMILIK (2026-12-21):
-- Kad sekolah panel pemilik dimurnikan mesra telefon dan komputer: kepala logo+nama+kod+lencana kemas, maklumat ringkas berlabel, kunci lesen/link sekolah/kata laluan Master dengan butang Salin, ID Sheet dan ID Folder dipendekkan dalam bahagian Maklumat teknikal dengan butang Salin ID, butang tindakan grid sekata sama tinggi (Salin Link/Buka Portal/Edit, Lanjut Lesen/Database/Reset Master, Nyahsekat atau Sekat/Padam).
+- Kad sekolah panel pemilik dimurnikan mesra telefon dan komputer: kepala logo+nama+kod+lencana kemas, maklumat ringkas berlabel, kunci lesen/link sekolah/kata laluan Master dengan butang Salin, ID rekod dan ID storan dipendekkan dalam bahagian Maklumat teknikal dengan butang Salin ID, butang tindakan grid sekata sama tinggi (Salin Link/Buka Portal/Edit, Lanjut Lesen/Rekod/Reset Master, Nyahsekat atau Sekat/Padam).
 - Tiada perubahan Code.gs dalam kemas kini paparan ini; deploy semula tidak diperlukan untuk kad kemas ini.
 
 KEMAS KINI MENU BUTANG MASTER ADMIN (2026-12-21):

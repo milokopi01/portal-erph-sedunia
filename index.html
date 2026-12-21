@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-    <script>const CONFIG = { // BARIS 5: URL SATU APPS SCRIPT (isi selepas deploy Code.gs) | 6: LINK AI | 7: WHATSAPP PEMILIK
-        API_URL: "https://script.google.com/macros/s/AKfycbwB0jOtABGaMFBj7Z_2_tQPHuta6PbbmTKXqZrH5egy0cpK3YYtq77Ss0TYmdBAM804zQ/exec", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
+    <script>const CONFIG = { // BARIS 5: URL PELAYAN PORTAL (isi selepas deploy fail pelayan) | 6: LINK AI | 7: WHATSAPP PEMILIK
+        API_URL: "https://script.google.com/macros/s/AKfycbwB0jOtABGaMFBj7Z_2_tQPHuta6PbbmTKXqZrH5egy0cpK3YYtq77Ss0TYmdBAM804zQ/exec", // <-- ISI URL PELAYAN PORTAL DI SINI (baris 5)
         GEMINI_RPH_URL: "https://share.gemini.google/qBrBRenIQcKw",
         WHATSAPP_PEMILIK: "01110661077"
     };</script>
@@ -19,7 +19,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-pemilikgempak1">
+    <link rel="stylesheet" href="style.css?v=20261221-neutral1">
 </head>
 <body class="tema-korporat">
 
@@ -579,7 +579,7 @@
     <div class="pp-ikon-masuk" aria-hidden="true">&#128274;</div>
     <h2>Log Masuk Pemilik</h2>
     <p class="pp-sub">Masukkan kata laluan pemilik untuk mengurus lesen,
-      database dan rekod audit semua sekolah berlangganan.</p>
+      pangkalan data portal dan rekod audit semua sekolah berlangganan.</p>
     <label for="pp-inputKataLaluan">Kata laluan pemilik</label>
     <input type="password" id="pp-inputKataLaluan" autocomplete="current-password"
            placeholder="Kata laluan pemilik">
@@ -587,7 +587,7 @@
     <p class="pp-nota">&#128737; Akses pemilik sahaja. Kata laluan disemak
       dengan selamat pada setiap tindakan.</p>
     <div class="pp-cip-bawah" aria-hidden="true">
-      <span>Lesen Sekolah</span><span>Database</span><span>Rekod Audit</span>
+      <span>Lesen Sekolah</span><span>Rekod Portal</span><span>Rekod Audit</span>
     </div>
   </section>
 
@@ -622,7 +622,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-pemilikgempak1"></script>
+    <script src="app.js?v=20261221-neutral1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">
