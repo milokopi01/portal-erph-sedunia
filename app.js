@@ -211,7 +211,7 @@
             const status = document.getElementById('statusLogoTetapan');
             if (!status) return;
             status.textContent = logoTetapanSemasa.indexOf('data:image/') === 0
-                ? 'Logo dimuat naik dan akan disimpan bersama tetapan.'
+                ? 'Logo dimuat naik dan akan disimpan dalam Drive pemilik bersama tetapan.'
                 : (logoTetapanSemasa ? 'Logo guna URL di atas.' : 'Belum ada logo. Muat naik imej atau tampal URL logo.');
         }
         function muatNaikLogoTetapan(input) {
@@ -424,6 +424,13 @@
                 { tetapan: tetapan, masterCode: window.masterCodeSession || '' });
             showLoading(false);
             if (res && res.status === 'success') {
+                if (res.tetapan && res.tetapan.logoUrl !== undefined) {
+                    tetapan.logoUrl = res.tetapan.logoUrl;
+                    logoTetapanSemasa = res.tetapan.logoUrl;
+                    const medanLogo = document.getElementById('tetapanLogoSekolah');
+                    if (medanLogo) medanLogo.value = logoTetapanSemasa;
+                    kemasStatusLogoTetapan();
+                }
                 pakaiBrandingSekolah(tetapan);
                 Swal.fire('Berjaya', 'Tetapan sekolah disimpan. Portal kini guna nama dan logo sekolah ini.', 'success');
             } else {
@@ -3963,7 +3970,12 @@ function panggilApi(action, data) {
       try { json = JSON.parse(teks); }
       catch (e) { throw new Error("Balasan pelayan lesen bukan JSON yang sah."); }
       if (!json || json.status === "error") {
-        throw new Error((json && json.mesej) || "Pelayan lesen memulangkan ralat.");
+        var mesejPelayan = (json && json.mesej) || "";
+        if (/50000 characters|maximum of|Exception|Error:/i.test(mesejPelayan)) {
+          mesejPelayan = "Maklumat tidak dapat disimpan. Cuba semula; " +
+            "jika berterusan, hubungi pemilik sistem.";
+        }
+        throw new Error(mesejPelayan || "Pelayan lesen memulangkan ralat.");
       }
       return json;
     });
@@ -4235,7 +4247,7 @@ function bukaBorangSekolah(sekolah) {
     var status = el("pp-statusLogo");
     if (status) status.textContent =
       logoBorangSemasa.indexOf("data:image/") === 0
-        ? "Logo dimuat naik dan akan disimpan bersama rekod sekolah."
+        ? "Logo dimuat naik dan akan disimpan dalam Drive pemilik bersama rekod sekolah."
         : (logoBorangSemasa ? "Logo guna URL di atas."
            : "PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.");
   }
@@ -4303,7 +4315,14 @@ function simpanSekolah(kodAsal) {
     muatan = data;
   }
 
-  popupMemuatkan(kodAsal ? "Menyimpan perubahan…" : "Mendaftarkan sekolah…");
+  // Borang kekal terbuka semasa simpan supaya maklumat tidak
+  // hilang jika pelayan/Drive gagal; hanya butang dinyahaktif.
+  var btnSimpan = el("pp-btnBorangSimpan");
+  var teksBtnAsal = btnSimpan ? btnSimpan.textContent : "";
+  if (btnSimpan) {
+    btnSimpan.disabled = true;
+    btnSimpan.textContent = kodAsal ? "Menyimpan…" : "Mendaftarkan…";
+  }
   panggilApi(action, muatan).then(function (hasil) {
     return muatSenaraiSekolah().then(function () {
       var kunci = hasil.sekolah && hasil.sekolah.kunciLesen
@@ -4315,7 +4334,9 @@ function simpanSekolah(kodAsal) {
       popupMesej("Berjaya", (hasil.mesej || "Maklumat sekolah disimpan.") + kunci, "pp-berjaya");
     });
   }).catch(function (ralat) {
-    popupMesej("Tidak Berjaya", ralat.message, "pp-ralat");
+    if (btnSimpan) { btnSimpan.disabled = false; btnSimpan.textContent = teksBtnAsal; }
+    // Popup tengah 3D di atas borang; borang tidak hilang.
+    Swal.fire("Tidak Berjaya", ralat.message, "error");
   });
 }
 

@@ -49,15 +49,26 @@ KEMAS KINI LOGO SEKOLAH (muat naik imej)
   (maks 5MB) dari telefon/komputer, pratonton serta-merta,
   butang BUANG LOGO. Medan URL logo kekal sebagai pilihan;
   muat naik menggantikan URL. Logo dikecilkan automatik
-  dalam pelayar dan disimpan dalam rekod sekolah; portal
-  sekolah memaparkannya pada bar atas.
+  dalam pelayar, disimpan sebagai fail imej dalam folder
+  "Logo Sekolah eRPH" dalam Drive pemilik, dan rekod
+  sekolah hanya simpan URL logo pendek itu; portal sekolah
+  memaparkannya pada bar atas. Ganti logo: fail logo lama
+  dalam Drive dibuang automatik selepas simpan berjaya.
 - Master Admin sekolah juga boleh muat naik logo dalam
   Tetapan Sekolah portal mereka, cara yang sama.
 - Fail GitHub: index.html, style.css, app.js.
   PENTING: API_URL baris 5 index.html dalam repo live sudah
   diisi — salin URL sedia ada itu ke baris 5 index.html
   baharu ini dahulu, jangan timpa dengan baris kosong.
-- Code.gs berubah (pengesahan logo di pelayan): tampal
+- Code.gs berubah (logo muat naik disimpan ke Drive pemilik): tampal
   semula dalam Apps Script dan Deploy > Manage deployments
   > Edit > New version (URL kekal sama). Jangan upload
   Code.gs ke GitHub awam.
+
+PEMBETULAN RALAT DAFTAR SEKOLAH (logo)
+-------------------------------------
+- Ralat "maximum of 50000 characters in a single cell"
+  dibaiki: logo muat naik tidak lagi disimpan dalam sel
+  Sheet. Selepas pasang kemas kini ini (tiga fail GitHub
+  + Code.gs deploy New version), daftar semula sekolah
+  dengan logo seperti biasa.

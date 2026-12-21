@@ -207,8 +207,10 @@ function senaraiSekolah_() {
 
 
 /**
- * Sahkan medan logo sekolah: kosong, URL http/https, atau data URL
- * imej hasil muat naik (PNG/JPG/WebP, dimampat dalam pelayar).
+ * Sahkan medan logo sekolah yang disimpan dalam sel Sheet:
+ * kosong atau URL http/https pendek sahaja. Data URL imej hasil
+ * muat naik TIDAK disimpan dalam sel (had 50,000 aksara) —
+ * prosesLogoUntukSimpan_ menukarnya jadi fail Drive + URL.
  * Rekod lama berlogo URL kekal sah.
  */
 function sahkanLogo_(logo) {
@@ -218,13 +220,68 @@ function sahkanLogo_(logo) {
     if (nilai.length > 4096) throw new Error("URL logo terlalu panjang.");
     return nilai;
   }
-  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(nilai)) {
-    if (nilai.length > 200 * 1024) {
-      throw new Error("Logo yang dimuat naik terlalu besar. Sila muat naik semula logo yang lebih kecil.");
-    }
-    return nilai;
-  }
   throw new Error("Logo tidak sah. Muat naik imej PNG/JPG/WebP atau tampal URL logo http/https.");
+}
+
+/** Folder khas logo dalam folder Drive pemilik (dicipta jika tiada). */
+function folderLogoPemilik_() {
+  var induk = ID_FOLDER_DRIVE_PEMILIK
+    ? DriveApp.getFolderById(ID_FOLDER_DRIVE_PEMILIK)
+    : DriveApp.getRootFolder();
+  var jumpa = induk.getFoldersByName("Logo Sekolah eRPH");
+  if (jumpa.hasNext()) return jumpa.next();
+  return induk.createFolder("Logo Sekolah eRPH");
+}
+
+/**
+ * Tukar logo untuk disimpan: URL/kosong kekal; data URL imej
+ * muat naik disimpan sebagai fail dalam folder Drive pemilik,
+ * dikongsi pautan lihat, dan URL pendeknya sahaja dipulangkan
+ * untuk sel Sheet. Ralat Drive dipetakan ke ayat Melayu mesra.
+ */
+function prosesLogoUntukSimpan_(logo, kodSekolah) {
+  var nilai = String(logo || "").trim();
+  if (!nilai || /^https?:\/\//i.test(nilai)) return sahkanLogo_(nilai);
+  var m = nilai.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) {
+    throw new Error("Logo tidak sah. Muat naik imej PNG/JPG/WebP atau tampal URL logo http/https.");
+  }
+  if (nilai.length > 1500 * 1024) {
+    throw new Error("Logo yang dimuat naik terlalu besar. Sila muat naik semula logo yang lebih kecil.");
+  }
+  try {
+    var sambungan = m[1] === "jpeg" ? "jpg" : m[1];
+    var namaFail = "logo-" + String(kodSekolah || "sekolah").toLowerCase() +
+      "-" + new Date().getTime() + "." + sambungan;
+    var blob = Utilities.newBlob(
+      Utilities.base64Decode(m[2]), "image/" + m[1], namaFail);
+    var fail = folderLogoPemilik_().createFile(blob);
+    fail.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return "https://drive.google.com/thumbnail?id=" + fail.getId() + "&sz=w512";
+  } catch (e) {
+    throw new Error("Logo tidak dapat disimpan dalam Drive pemilik. " +
+      "Semak folder Drive pemilik boleh diakses, kemudian cuba simpan semula. " +
+      "Maklumat lain dalam borang tidak hilang.");
+  }
+}
+
+/** ID fail Drive daripada URL logo kita (thumbnail/uc), jika ada. */
+function idFailLogoDrive_(url) {
+  var m = String(url || "").match(
+    /drive\.google\.com\/(?:thumbnail\?id=|uc\?[^#]*\bid=)([A-Za-z0-9_-]+)/);
+  return m ? m[1] : "";
+}
+
+/**
+ * Buang fail logo lama dalam Drive selepas rekod berjaya ditulis
+ * dengan logo baharu/tiada logo. Hanya fail logo kita sendiri;
+ * kegagalan buang tidak menggagalkan simpan (fail lama tinggal
+ * dalam folder logo dan boleh dibuang manual).
+ */
+function buangLogoDriveLama_(urlLama, urlBaharu) {
+  var idLama = idFailLogoDrive_(urlLama);
+  if (!idLama || idLama === idFailLogoDrive_(urlBaharu)) return;
+  try { DriveApp.getFileById(idLama).setTrashed(true); } catch (e) {}
 }
 
 /**
@@ -264,7 +321,7 @@ function daftarSekolah_(data) {
       kodSekolah: kod,
       namaSekolah: nama,
       kunciLesen: janaKunciLesenUnik_(),
-      logoUrl: sahkanLogo_(data.logoUrl),
+      logoUrl: String(data.logoUrl || "").trim(),
       warnaTema: String(data.warnaTema || "").trim(),
       tarikhMula: tarikhMula,
       tarikhTamat: tarikhTamat,
@@ -285,6 +342,7 @@ function daftarSekolah_(data) {
     rekod.sumberDatabase = (rekod.sheetId && rekod.driveFolderId)
       ? SUMBER_SEKOLAH : SUMBER_PEMILIK;
 
+    rekod.logoUrl = prosesLogoUntukSimpan_(rekod.logoUrl, kod);
     var struktur = pastikanStruktur_();
     struktur.tabSekolah.appendRow(rekodKeBaris_(rekod));
     var jumpaBaharu = cariSekolah_(kod);
@@ -318,6 +376,7 @@ function kemasKiniSekolah_(data) {
     if (!jumpa) throw new Error("Sekolah dengan kod " + kodAsal + " tidak dijumpai.");
 
     var rekod = jumpa.rekod;
+    var logoUrlLama = rekod.logoUrl || "";
 
     var kodBaharu = normalKod_(data.kodSekolahBaharu);
     if (kodBaharu && kodBaharu !== kodAsal) {
@@ -347,7 +406,7 @@ function kemasKiniSekolah_(data) {
       if (!tamat) throw new Error("Format tarikh tamat tidak sah. Guna format YYYY-MM-DD.");
       rekod.tarikhTamat = tamat;
     }
-    rekod.logoUrl = sahkanLogo_(rekod.logoUrl);
+    rekod.logoUrl = prosesLogoUntukSimpan_(rekod.logoUrl, rekod.kodSekolah);
     if (!rekod.namaSekolah) throw new Error("Nama sekolah tidak boleh kosong.");
     if (!rekod.kodMaster) rekod.kodMaster = janaKodMasterUnik_();
     if (String(rekod.kodMaster).length < 6) {
@@ -372,6 +431,7 @@ function kemasKiniSekolah_(data) {
     sahkanIdDatabaseDiberi_(rekod);
     rekod.dikemasKiniPada = masaSekarang_();
     tulisRekodPadaBaris_(jumpa.baris, rekod);
+    buangLogoDriveLama_(logoUrlLama, rekod.logoUrl);
     // ID yang dikosongkan dicipta auto terus; simpan berkuat kuasa.
     jumpa.rekod = rekod;
     pastikanDatabaseAuto_(jumpa);
@@ -2582,16 +2642,23 @@ function backendSimpanTetapanSekolah(data) {
       return { status: "error", message: "Format warna tema tidak sah. Guna #RRGGBB." };
     }
     const rekod = rekodSemasa_();
-    rekod.namaSekolah = namaSekolah;
-    try { rekod.logoUrl = sahkanLogo_(t.logoUrl); }
+    const logoUrlLama = rekod.logoUrl || "";
+    let logoBaharu;
+    try { logoBaharu = prosesLogoUntukSimpan_(t.logoUrl, rekod.kodSekolah); }
     catch (eLogo) { return { status: "error", message: eLogo.message }; }
+    rekod.namaSekolah = namaSekolah;
+    rekod.logoUrl = logoBaharu;
     rekod.warnaTema = warnaTema;
     rekod.dikemasKiniPada = masaSekarang_();
     tulisRekodPadaBaris_(KONTEKS_SEKOLAH.baris, rekod);
+    buangLogoDriveLama_(logoUrlLama, rekod.logoUrl);
     return { status: "success", message: "Tetapan sekolah disimpan.", tetapan: {
       namaSekolah: rekod.namaSekolah, kodSekolah: rekod.kodSekolah,
       logoUrl: rekod.logoUrl, warnaTema: rekod.warnaTema } };
-  } catch (e) { return { status: "error", message: e.toString() }; }
+  } catch (e) {
+    return { status: "error", message:
+      "Tetapan sekolah tidak dapat disimpan. Cuba semula; jika berterusan, hubungi pemilik sistem." };
+  }
 }
 
 // ============================================================
@@ -2649,8 +2716,13 @@ function doPost(e) {
     return responJson_({ status: "error",
       mesej: "Tindakan tidak dikenali: " + (action || "(kosong)") });
   } catch (ralat) {
-    return responJson_({ status: "error",
-      mesej: (ralat && ralat.message) ? ralat.message : "Ralat tidak dijangka di pelayan." });
+    var mesejRalat = (ralat && ralat.message) ? String(ralat.message) : "";
+    // Jangan papar ralat mentah Inggeris pelayan kepada pengguna.
+    if (!mesejRalat || /50000 characters|maximum of|Exception|Error:|undefined|null/i.test(mesejRalat)) {
+      mesejRalat = "Maklumat tidak dapat disimpan. Cuba semula; " +
+        "jika berterusan, semak tetapan sistem atau hubungi pemilik sistem.";
+    }
+    return responJson_({ status: "error", mesej: mesejRalat });
   }
 }
 
