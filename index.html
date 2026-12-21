@@ -19,7 +19,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-neutral1">
+    <link rel="stylesheet" href="style.css?v=20261221-laporan1">
 </head>
 <body class="tema-korporat">
 
@@ -342,6 +342,22 @@
                 </div>
             </div>
             
+
+            <div class="kad-laporan-ketua" id="kadLaporanKetua">
+                <div class="kad-laporan-ketua-teks">
+                    <strong><span class="material-icons" aria-hidden="true">print</span> Analisis Laporan Penghantaran RPH</strong>
+                    <small>Laporan profesional A4 kumpulan anda sahaja — KPI, carta ikut minggu, jadual guru dan senarai belum hantar.</small>
+                </div>
+                <div class="grid-laporan-kawalan grid-laporan-ketua">
+                    <label>Minggu Mula<select id="laporanMulaKetua"></select></label>
+                    <label>Minggu Akhir<select id="laporanAkhirKetua"></select></label>
+                </div>
+                <div class="baris-butang-laporan">
+                    <button type="button" class="butang-laporan-pratonton" onclick="janaAnalisisLaporan('ketua', false)"><span class="material-icons" aria-hidden="true">visibility</span> PRATONTON LAPORAN</button>
+                    <button type="button" class="butang-laporan-cetak" onclick="janaAnalisisLaporan('ketua', true)"><span class="material-icons" aria-hidden="true">print</span> CETAK ANALISIS LAPORAN</button>
+                </div>
+            </div>
+
             <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Senarai Folder</label>
             <p class="text-[9px] text-gray-400 mb-2 italic">*Tip: Drag & Drop untuk susun, Klik Kanan untuk Rename/Delete</p>
             <div id="adminWeekList" class="grid grid-cols-2 gap-3 bg-slate-50/50 p-4 rounded-2xl mb-6 mt-2 border border-slate-200 min-h-[100px]"></div>
@@ -374,6 +390,7 @@
                 <button type="button" class="butang-menu-master" data-menu-master="lesen" onclick="bukaBlokMaster('lesen')"><span class="material-icons" aria-hidden="true">card_membership</span><strong>Info Lesen</strong><small>Tamat + baki lesen</small></button>
                 <button type="button" class="butang-menu-master" data-menu-master="kata-laluan" onclick="bukaBlokMaster('kata-laluan')"><span class="material-icons" aria-hidden="true">lock</span><strong>Kata Laluan Master</strong><small>Tukar kata laluan</small></button>
                 <button type="button" class="butang-menu-master" data-menu-master="papan" onclick="bukaBlokMaster('papan')"><span class="material-icons" aria-hidden="true">emoji_events</span><strong>Papan Pendahulu</strong><small>Kedudukan guru</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="laporan" onclick="bukaBlokMaster('laporan')"><span class="material-icons" aria-hidden="true">print</span><strong>Cetak Analisis Laporan</strong><small>Analisis penghantaran RPH</small></button>
                 <button type="button" class="butang-menu-master" data-menu-master="panduan" onclick="bukaBlokMaster('panduan')"><span class="material-icons" aria-hidden="true">rocket_launch</span><strong>Langkah Mula</strong><small>Panduan mula</small></button>
             </nav>
             <div class="bar-kembali-master hidden" id="barKembaliMaster">
@@ -489,6 +506,22 @@
                  </div>
             </div>
 
+
+            <!-- CETAK ANALISIS LAPORAN (Master Admin) -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokLaporanMaster">
+                <h3 class="text-xs font-black text-teal-300 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Cetak Analisis Laporan Penghantaran RPH</h3>
+                <p class="text-[11px] text-slate-400 mb-4">Laporan profesional A4 untuk pentadbiran dan mesyuarat: ringkasan KPI, carta penghantaran ikut minggu, jadual guru, senarai belum hantar dan rumusan. Pilih kumpulan dan tempoh minggu, pratonton dahulu, kemudian cetak atau simpan PDF.</p>
+                <div class="grid-laporan-kawalan">
+                    <label>Kumpulan<select id="laporanKumpulanMaster"><option value="">Semua Kumpulan</option></select></label>
+                    <label>Minggu Mula<select id="laporanMulaMaster"></select></label>
+                    <label>Minggu Akhir<select id="laporanAkhirMaster"></select></label>
+                </div>
+                <div class="baris-butang-laporan">
+                    <button type="button" class="butang-laporan-pratonton" onclick="janaAnalisisLaporan('master', false)"><span class="material-icons" aria-hidden="true">visibility</span> PRATONTON LAPORAN</button>
+                    <button type="button" class="butang-laporan-cetak" onclick="janaAnalisisLaporan('master', true)"><span class="material-icons" aria-hidden="true">print</span> CETAK ANALISIS LAPORAN</button>
+                </div>
+            </div>
+
             <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokBorangKumpulan">
                 <h3 id="masterFormTitle" class="text-sm font-bold text-green-400 mb-4 flex items-center uppercase tracking-wide"><span class="material-icons text-sm mr-1">add_circle</span> Daftar Kumpulan Baharu</h3>
                 <div class="space-y-4 text-black borang-kumpulan">
@@ -546,6 +579,18 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- PRATONTON LAPORAN A4 -->
+        <div id="overlayLaporan" class="overlay-laporan hidden" role="dialog" aria-modal="true" aria-label="Pratonton Analisis Laporan Penghantaran RPH">
+            <div class="bar-laporan">
+                <strong>Pratonton Laporan A4</strong>
+                <div class="bar-laporan-butang">
+                    <button type="button" class="butang-laporan-cetak" onclick="cetakAnalisisLaporan()"><span class="material-icons" aria-hidden="true">print</span> CETAK / SIMPAN PDF</button>
+                    <button type="button" class="butang-laporan-tutup" onclick="tutupPratontonLaporan()"><span class="material-icons" aria-hidden="true">close</span> TUTUP</button>
+                </div>
+            </div>
+            <div class="skrol-laporan"><div id="kertasLaporan" class="kertas-laporan"></div></div>
         </div>
         <footer class="kaki-portal">
             <p class="kaki-nama"><b id="kakiNamaSekolah">eRPH</b> — Portal Pengurusan RPH Digital</p>
@@ -622,7 +667,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-neutral1"></script>
+    <script src="app.js?v=20261221-laporan1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

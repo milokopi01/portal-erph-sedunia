@@ -1,3 +1,12 @@
+KEMAS KINI TERKINI — CETAK ANALISIS LAPORAN PENGHANTARAN RPH (cache ?v=20261221-laporan1)
+- Master Admin: menu baharu CETAK ANALISIS LAPORAN — pilih Semua Kumpulan atau kumpulan tertentu dan tempoh MINGGU mula hingga akhir, pratonton dahulu, kemudian cetak/simpan PDF.
+- Ketua kumpulan: kad Analisis Laporan dalam panel kumpulan — kumpulan sendiri sahaja terkunci; pelayan semak emel ketua memang admin kumpulan itu, kumpulan lain ditolak. Guru biasa tiada butang laporan.
+- Laporan A4 profesional: kepala logo dan nama sekolah, tajuk, kumpulan, tempoh, tarikh jana, penyedia, KPI (jumlah guru, hantaran, peratus penghantaran, purata bintang, refleksi, belum hantar), carta bar ikut minggu, jadual guru (hantaran, minggu lengkap, purata bintang, refleksi, point, status), senarai guru belum hantar, rumusan automatik dari data sebenar, tandatangan penyedia dan pentadbir.
+- Pratonton dalam app mesra telefon (skrol) dan komputer; cetakan dialog pelayar A4 kemas dengan kepala jadual berulang. Data kosong dipapar tiada data — tiada fakta direka.
+- Code.gs BERUBAH: selepas publish, tampal fail pelayan terkini dan deploy New version pada deployment sedia ada (URL kekal sama) supaya fungsi laporan berkuat kuasa.
+- Zip dipaparkan di chat dahulu. Jangan publish sehingga pemilik kata publish.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — AYAT NEUTRAL STORAN PORTAL (cache ?v=20261221-neutral1)
 - Semua paparan portal, panel pemilik, panel Master, popup, mesej ralat pelayan dan dokumen dalam pakej ini kini guna ayat neutral: pangkalan data portal, storan portal, rekod sekolah, ID rekod dan ID storan. Jenis storan sebenar tidak dinyatakan dalam paparan.
 - Label kad sekolah dan borang panel pemilik ditukar neutral; lencana sumber rekod dan butang ringkasan rekod sekolah turut dineutralkan. Fungsi kekal sama.

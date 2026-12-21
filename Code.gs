@@ -3243,6 +3243,176 @@ function backendSimpanTetapanSekolah(data) {
   }
 }
 
+
+// ============================================================
+// ANALISIS LAPORAN PENGHANTARAN RPH (cetak profesional)
+// Master Admin: semua kumpulan sekolah sendiri / kumpulan tertentu.
+// Ketua kumpulan: kumpulan sendiri sahaja — pelayan semak emel
+// ketua memang admin kumpulan yang diminta. Guru biasa ditolak.
+// Data dari rekod sedia ada sahaja; kosong kekal kosong.
+// ============================================================
+function backendGetAnalisisLaporan(data) {
+  try {
+    data = data || {};
+    const ialahMaster = sahkanMasterData_(data);
+    const emelKetua = String(data.email || "").trim().toLowerCase();
+    const kumpulanDiminta = String(data.group || "").trim();
+    let mula = parseInt(data.mingguMula, 10); if (!(mula >= 1 && mula <= 44)) mula = 1;
+    let akhir = parseInt(data.mingguAkhir, 10); if (!(akhir >= 1 && akhir <= 44)) akhir = 44;
+    if (akhir < mula) { const t = mula; mula = akhir; akhir = t; }
+    const bilanganMinggu = akhir - mula + 1;
+
+    const kumpulanData = bacaTab_(SHEET_NAME_GROUPS, 4);
+    const semuaKumpulan = [];
+    for (let i = 1; i < kumpulanData.length; i++) {
+      const namaK = String(kumpulanData[i][0] || "").trim();
+      if (!namaK) continue;
+      semuaKumpulan.push({
+        nama: namaK,
+        admin: pecahSenaraiEmel_(String(kumpulanData[i][1] || "")).sah,
+        ahli: pecahSenaraiEmel_(String(kumpulanData[i][3] || "")).sah
+      });
+    }
+    let kumpulanDipilih;
+    if (ialahMaster) {
+      kumpulanDipilih = kumpulanDiminta
+        ? semuaKumpulan.filter(k => k.nama === kumpulanDiminta) : semuaKumpulan;
+      if (kumpulanDiminta && !kumpulanDipilih.length)
+        return { status: "error", message: "Kumpulan tidak dijumpai dalam sekolah ini." };
+    } else {
+      if (!emelKetua || !kumpulanDiminta)
+        return { status: "error", message: "Akses laporan hanya untuk Master Admin dan ketua kumpulan." };
+      const k = semuaKumpulan.filter(x => x.nama === kumpulanDiminta)[0];
+      if (!k || k.admin.indexOf(emelKetua) === -1)
+        return { status: "error", message: "Anda bukan ketua kumpulan ini. Laporan kumpulan lain tidak boleh dibuka." };
+      kumpulanDipilih = [k];
+    }
+    const namaDipilih = {};
+    kumpulanDipilih.forEach(k => { namaDipilih[k.nama] = k; });
+
+    const penggunaData = bacaTab_(SHEET_NAME_USER, 9);
+    const namaIkutEmel = {};
+    for (let i = 1; i < penggunaData.length; i++) {
+      const emel = String(penggunaData[i][2] || "").trim().toLowerCase();
+      if (emel) namaIkutEmel[emel] = String(penggunaData[i][1] || "").trim();
+    }
+
+    // Baris guru: satu baris setiap keahlian guru dalam kumpulan dipilih.
+    const barisGuru = {}; // kunci kumpulan|emel atau kumpulan|nama:xxx
+    const senaraiBaris = [];
+    kumpulanDipilih.forEach(k => {
+      k.ahli.forEach(emel => {
+        const nama = namaIkutEmel[emel] || emel;
+        const b = { nama: nama, emel: emel, kumpulan: k.nama, hantaran: 0,
+          mingguSet: {}, bintang: 0, failBerbintang: 0, refleksi: 0, point: 0 };
+        barisGuru[k.nama + "|" + emel] = b;
+        barisGuru[k.nama + "|nama:" + nama.toLowerCase()] = b;
+        senaraiBaris.push(b);
+      });
+    });
+
+    // Fail unik ikut FileID supaya rekod pendua tidak dikira dua kali.
+    const rekod = bacaTab_(SHEET_NAME_RATINGS, 17);
+    const failUnik = {};
+    for (let i = 1; i < rekod.length; i++) {
+      const r = rekod[i];
+      const kumpulan = String(r[1] || "").trim();
+      if (!namaDipilih[kumpulan]) continue;
+      const m = normalNamaMinggu_(r[2]).match(/^MINGGU (\d+)$/);
+      if (!m) continue;
+      const minggu = parseInt(m[1], 10);
+      if (minggu < mula || minggu > akhir) continue;
+      const nama = String(r[3] || "").trim();
+      if (!nama) continue;
+      const kunciFail = String(r[4] || "").trim() || ("baris" + i);
+      const sedia = failUnik[kunciFail];
+      if (!sedia) { failUnik[kunciFail] = r; continue; }
+      // Gabung: bintang tertinggi dan refleksi yang ada dikekalkan.
+      const gabung = sedia.slice();
+      if ((parseInt(r[6]) || 0) > (parseInt(gabung[6]) || 0)) gabung[6] = r[6];
+      if (!String(gabung[9] || "").trim() && String(r[9] || "").trim()) gabung[9] = r[9];
+      failUnik[kunciFail] = gabung;
+    }
+
+    const tetapan = tetapanMarkah_();
+    const ikutMinggu = {};
+    for (let n = mula; n <= akhir; n++)
+      ikutMinggu[n] = { minggu: n, hantaran: 0, guruSet: {} };
+    let jumlahHantaran = 0, jumlahBintang = 0, failBerbintang = 0, jumlahRefleksi = 0;
+    Object.keys(failUnik).forEach(kunciFail => {
+      const r = failUnik[kunciFail];
+      const kumpulan = String(r[1] || "").trim();
+      const minggu = parseInt(normalNamaMinggu_(r[2]).match(/^MINGGU (\d+)$/)[1], 10);
+      const nama = String(r[3] || "").trim();
+      let b = barisGuru[kumpulan + "|nama:" + nama.toLowerCase()];
+      if (!b) {
+        b = { nama: nama, emel: "", kumpulan: kumpulan, hantaran: 0,
+          mingguSet: {}, bintang: 0, failBerbintang: 0, refleksi: 0, point: 0 };
+        barisGuru[kumpulan + "|nama:" + nama.toLowerCase()] = b;
+        senaraiBaris.push(b);
+      }
+      const bintang = parseInt(r[6]) || 0;
+      b.hantaran++; jumlahHantaran++;
+      if (!b.mingguSet[minggu]) { b.mingguSet[minggu] = 1; b.point += tetapan.konsisten; }
+      b.bintang += bintang; jumlahBintang += bintang;
+      if (bintang > 0) { b.failBerbintang++; failBerbintang++; }
+      if (String(r[9] || "").trim()) { b.refleksi++; jumlahRefleksi++; }
+      b.point += pointBarisMarkah_(r, tetapan);
+      ikutMinggu[minggu].hantaran++;
+      ikutMinggu[minggu].guruSet[kumpulan + "|" + (b.emel || nama.toLowerCase())] = 1;
+    });
+
+    const keahlian = kumpulanDipilih.reduce((j, k) => j + k.ahli.length, 0);
+    const emelUnik = {};
+    kumpulanDipilih.forEach(k => k.ahli.forEach(e => { emelUnik[e] = 1; }));
+    const slotSepatutnya = keahlian * bilanganMinggu;
+    let slotHantar = 0;
+    senaraiBaris.forEach(b => { slotHantar += Object.keys(b.mingguSet).length; });
+    const guru = senaraiBaris.map(b => {
+      const mingguLengkap = Object.keys(b.mingguSet).length;
+      return { nama: b.nama, emel: b.emel, kumpulan: b.kumpulan,
+        hantaran: b.hantaran, mingguLengkap: mingguLengkap,
+        bintang: b.bintang,
+        purataBintang: b.failBerbintang ? Math.round(b.bintang / b.failBerbintang * 100) / 100 : 0,
+        refleksi: b.refleksi, point: Math.round(b.point * 100) / 100,
+        status: b.hantaran === 0 ? "Belum hantar"
+          : (mingguLengkap >= bilanganMinggu ? "Lengkap" : "Sebahagian") };
+    }).sort((a, b) => (b.point - a.point) || a.nama.localeCompare(b.nama));
+    const belumHantar = guru.filter(g => g.hantaran === 0)
+      .map(g => ({ nama: g.nama, emel: g.emel, kumpulan: g.kumpulan }));
+    const mingguSenarai = [];
+    for (let n = mula; n <= akhir; n++) {
+      const guruHantar = Object.keys(ikutMinggu[n].guruSet).length;
+      mingguSenarai.push({ minggu: n, hantaran: ikutMinggu[n].hantaran,
+        guruHantar: guruHantar,
+        peratus: keahlian ? Math.round(guruHantar / keahlian * 100) : 0 });
+    }
+    const rekodSekolah = rekodSemasa_() || {};
+    return { status: "success",
+      sekolah: { nama: rekodSekolah.namaSekolah || "", kod: rekodSekolah.kodSekolah || "",
+        logoUrl: rekodSekolah.logoUrl || "", warnaTema: rekodSekolah.warnaTema || "" },
+      kumpulan: kumpulanDiminta || "Semua Kumpulan",
+      senaraiKumpulan: ialahMaster ? semuaKumpulan.map(k => k.nama) : [kumpulanDiminta],
+      tempoh: { mingguMula: mula, mingguAkhir: akhir, bilanganMinggu: bilanganMinggu },
+      kpi: { jumlahGuru: Object.keys(emelUnik).length, keahlian: keahlian,
+        jumlahHantaran: jumlahHantaran,
+        peratusPenghantaran: slotSepatutnya ? Math.round(slotHantar / slotSepatutnya * 100) : 0,
+        slotHantar: slotHantar, slotSepatutnya: slotSepatutnya,
+        purataBintang: failBerbintang ? Math.round(jumlahBintang / failBerbintang * 100) / 100 : 0,
+        jumlahBintang: jumlahBintang, failBerbintang: failBerbintang,
+        jumlahRefleksi: jumlahRefleksi,
+        peratusRefleksi: jumlahHantaran ? Math.round(jumlahRefleksi / jumlahHantaran * 100) : 0,
+        guruBelumHantar: belumHantar.length },
+      ikutMinggu: mingguSenarai, guru: guru, belumHantar: belumHantar,
+      penyedia: { nama: ialahMaster ? "Master Admin" : (namaIkutEmel[emelKetua] || emelKetua),
+        peranan: ialahMaster ? "Master Admin Sekolah" : "Ketua Kumpulan " + kumpulanDiminta },
+      dijanaPada: new Date().toISOString() };
+  } catch (e) {
+    return { status: "error",
+      message: "Analisis laporan tidak dapat dijana. Cuba semula sebentar lagi." };
+  }
+}
+
 // ============================================================
 // ROUTER TUNGGAL: lesen/pemilik + semua sekolah
 // ============================================================
@@ -3268,7 +3438,7 @@ const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "ciptaSem
   "getPublicChecklist", "getPublicMatrix", "saveStickyNote",
   "clearStickyNote", "getMyGroups", "getMyAiUrl", "setMyAiUrl",
   "getMarkahTetapan", "setMarkahTetapan", "resetMarkah",
-  "getTetapanSekolah", "simpanTetapanSekolah", "sahkanKodMaster", "kemasKiniNamaPenuh", "editNamaPengguna",
+  "getTetapanSekolah", "simpanTetapanSekolah", "sahkanKodMaster", "kemasKiniNamaPenuh", "editNamaPengguna", "getAnalisisLaporan",
   "luluskanPengguna", "tolakPengguna", "tukarEmelPengguna", "gabungAkaun",
   "tukarKodMaster"];
 const TINDAKAN_TULIS_SEKOLAH = ["signup", "createWeek", "ciptaSemuaFolderMinggu", "saveGroup",
@@ -3331,7 +3501,7 @@ const TINDAKAN_GURU_SEKAT_MENUNGGU = ["upload", "createWeek", "ciptaSemuaFolderM
   "saveComment", "updateGroup", "deleteGroup", "reorderWeeks", "getPDFContent",
   "updatePDF", "renameWeek", "deleteWeek", "deleteFile", "saveReflection",
   "saveStickyNote", "clearStickyNote", "getMyGroups", "getMyAiUrl", "setMyAiUrl",
-  "getWeeks", "getThumbnails"];
+  "getWeeks", "getThumbnails", "getAnalisisLaporan"];
 function sekatanPenggunaMenunggu_(action, data) {
   if (TINDAKAN_GURU_SEKAT_MENUNGGU.indexOf(action) === -1) return null;
   if (sahkanMasterData_(data)) return null;
@@ -3437,6 +3607,7 @@ function hantarTindakanSekolah_(action, data) {
     case "simpanTetapanSekolah": return backendSimpanTetapanSekolah(data);
     case "sahkanKodMaster": return backendSahkanKodMaster(data);
     case "tukarKodMaster": return backendTukarKodMaster(data);
+    case "getAnalisisLaporan": return backendGetAnalisisLaporan(data);
   }
   return { status: "error", message: "Action tidak dikenali: " + action };
 }

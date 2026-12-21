@@ -627,6 +627,7 @@
             'lesen': ['blokLesenMaster', 'Info Lesen'],
             'kata-laluan': ['blokTukarKodMaster', 'Kata Laluan Master'],
             'papan': ['blokPapanPendahuluMaster', 'Papan Pendahulu'],
+            'laporan': ['blokLaporanMaster', 'Cetak Analisis Laporan'],
             'panduan': ['panduanMulaMaster', 'Langkah Mula']
         };
         function paparMenuMasterSahaja() {
@@ -707,6 +708,224 @@
             const n = normalNamaMinggu(nama);
             return /^MINGGU (?:[1-9]|[1-3][0-9]|4[0-4])$/.test(n) || n === 'MAKLUMAT UTAMA';
         }
+
+
+        // ---------- CETAK ANALISIS LAPORAN PENGHANTARAN RPH ----------
+        // Master Admin: semua kumpulan / kumpulan tertentu.
+        // Ketua: kumpulan sendiri sahaja (pelayan semak semula).
+        function isiPilihanMingguLaporan() {
+            ['laporanMulaMaster', 'laporanAkhirMaster', 'laporanMulaKetua', 'laporanAkhirKetua']
+            .forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el || el.options.length) return;
+                for (let n = 1; n <= 44; n++) {
+                    const o = document.createElement('option');
+                    o.value = n; o.textContent = 'MINGGU ' + n;
+                    el.appendChild(o);
+                }
+                el.value = id.indexOf('Akhir') !== -1 ? '44' : '1';
+            });
+        }
+        function isiPilihanKumpulanLaporan() {
+            const el = document.getElementById('laporanKumpulanMaster');
+            if (!el) return;
+            const semasa = el.value;
+            el.innerHTML = '<option value="">Semua Kumpulan</option>';
+            (window.masterGroupsCache || []).forEach(function (g) {
+                const o = document.createElement('option');
+                o.value = g.groupName; o.textContent = g.groupName;
+                el.appendChild(o);
+            });
+            el.value = semasa;
+        }
+        function formatTarikhLaporan(iso) {
+            const d = new Date(iso || Date.now());
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) +
+                ', ' + d.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+        }
+        function emelRingkasLaporan(emel) {
+            const e = String(emel || '').trim();
+            if (!e) return '-';
+            const bahagian = e.split('@');
+            return bahagian.length === 2 ? bahagian[0] + '@' + bahagian[1] : e;
+        }
+        async function janaAnalisisLaporan(peranan, terusCetak) {
+            isiPilihanMingguLaporan();
+            let payload;
+            if (peranan === 'master') {
+                if (!window.masterCodeSession) {
+                    Swal.fire('Akses Diperlukan', 'Sila log masuk sebagai Master Admin dahulu.', 'warning');
+                    return;
+                }
+                payload = { masterCode: window.masterCodeSession,
+                    group: (document.getElementById('laporanKumpulanMaster') || {}).value || '',
+                    mingguMula: (document.getElementById('laporanMulaMaster') || {}).value || 1,
+                    mingguAkhir: (document.getElementById('laporanAkhirMaster') || {}).value || 44 };
+            } else {
+                if (!user || user.activeRole !== 'ADMIN_KUMPULAN' || !user.activeGroup) {
+                    Swal.fire('Akses Diperlukan', 'Laporan ini hanya untuk ketua kumpulan.', 'warning');
+                    return;
+                }
+                payload = { email: user.email, group: user.activeGroup,
+                    mingguMula: (document.getElementById('laporanMulaKetua') || {}).value || 1,
+                    mingguAkhir: (document.getElementById('laporanAkhirKetua') || {}).value || 44 };
+            }
+            showLoading(true, 'MENJANA ANALISIS LAPORAN...');
+            const res = await runAPI('getAnalisisLaporan', payload);
+            showLoading(false);
+            if (!res || res.status !== 'success') {
+                Swal.fire('Laporan Tidak Dapat Dijana',
+                    (res && res.message) || 'Sila cuba semula sebentar lagi.', 'error');
+                return;
+            }
+            if (peranan === 'master' && Array.isArray(res.senaraiKumpulan) &&
+                !(window.masterGroupsCache || []).length) {
+                window.masterGroupsCache = res.senaraiKumpulan.map(n => ({ groupName: n }));
+                isiPilihanKumpulanLaporan();
+            }
+            paparPratontonLaporan(res);
+            if (terusCetak) setTimeout(cetakAnalisisLaporan, 450);
+        }
+        function paparPratontonLaporan(d) {
+            const kertas = document.getElementById('kertasLaporan');
+            const overlay = document.getElementById('overlayLaporan');
+            if (!kertas || !overlay) return;
+            kertas.innerHTML = binaHtmlLaporan(d);
+            overlay.classList.remove('hidden');
+            document.body.classList.add('laporan-terbuka');
+            overlay.scrollTop = 0;
+        }
+        function tutupPratontonLaporan() {
+            const overlay = document.getElementById('overlayLaporan');
+            if (overlay) overlay.classList.add('hidden');
+            document.body.classList.remove('laporan-terbuka', 'cetak-laporan');
+        }
+        function cetakAnalisisLaporan() {
+            document.body.classList.add('cetak-laporan');
+            const bersih = function () {
+                document.body.classList.remove('cetak-laporan');
+                window.removeEventListener('afterprint', bersih);
+            };
+            window.addEventListener('afterprint', bersih);
+            setTimeout(function () { window.print(); }, 60);
+            setTimeout(bersih, 4000);
+        }
+        function binaHtmlLaporan(d) {
+            const esc = lbEsc;
+            const k = d.kpi || {};
+            const tempoh = d.tempoh || {};
+            const sekolah = d.sekolah || {};
+            const warna = /^#[0-9a-fA-F]{6}$/.test(sekolah.warnaTema || '')
+                ? sekolah.warnaTema : '#1473d6';
+            const labelTempoh = tempoh.mingguMula === tempoh.mingguAkhir
+                ? 'MINGGU ' + tempoh.mingguMula
+                : 'MINGGU ' + tempoh.mingguMula + ' hingga MINGGU ' + tempoh.mingguAkhir +
+                  ' (' + tempoh.bilanganMinggu + ' minggu)';
+            const maksHantaran = Math.max(1, ...(d.ikutMinggu || []).map(m => m.hantaran || 0));
+            const carta = (d.ikutMinggu || []).length
+                ? '<div class="carta-laporan">' + d.ikutMinggu.map(function (m) {
+                    const tinggi = Math.max(3, Math.round((m.hantaran || 0) / maksHantaran * 100));
+                    const label = (tempoh.bilanganMinggu <= 12 || m.minggu % 2 === 1 || m.minggu === tempoh.mingguAkhir)
+                        ? m.minggu : '';
+                    return '<div class="carta-lajur" title="MINGGU ' + m.minggu + ': ' +
+                        m.hantaran + ' hantaran, ' + m.guruHantar + ' guru (' + m.peratus + '%)">' +
+                        '<span class="carta-nilai">' + (tempoh.bilanganMinggu <= 16 ? m.hantaran : '') + '</span>' +
+                        '<span class="carta-bar" style="height:' + tinggi + '%;background:' + warna + '"></span>' +
+                        '<span class="carta-label">' + label + '</span></div>';
+                  }).join('') + '</div>' +
+                  '<p class="nota-carta">Paksi bawah: nombor minggu. Tinggi bar: bilangan fail RPH dihantar pada minggu itu.</p>'
+                : '<p class="tiada-data-laporan">Tiada data penghantaran dalam tempoh ini.</p>';
+            const barisGuru = (d.guru || []).length
+                ? d.guru.map(function (g, i) {
+                    return '<tr><td class="tengah">' + (i + 1) + '</td><td><b>' + esc(g.nama) + '</b>' +
+                        '<br><small>' + esc(emelRingkasLaporan(g.emel)) + '</small></td>' +
+                        '<td>' + esc(g.kumpulan) + '</td><td class="tengah">' + g.hantaran + '</td>' +
+                        '<td class="tengah">' + g.mingguLengkap + '/' + tempoh.bilanganMinggu + '</td>' +
+                        '<td class="tengah">' + (g.purataBintang ? g.purataBintang.toFixed(2) : '-') + '</td>' +
+                        '<td class="tengah">' + g.refleksi + '</td><td class="tengah"><b>' + g.point + '</b></td>' +
+                        '<td class="tengah"><span class="status-laporan status-' +
+                        (g.status === 'Lengkap' ? 'lengkap' : g.status === 'Sebahagian' ? 'sebahagian' : 'belum') +
+                        '">' + esc(g.status) + '</span></td></tr>';
+                  }).join('')
+                : '<tr><td colspan="9" class="tengah">Tiada data guru dalam pilihan ini.</td></tr>';
+            const belum = (d.belumHantar || []).length
+                ? '<ol class="senarai-belum-laporan">' + d.belumHantar.map(function (g) {
+                    return '<li><b>' + esc(g.nama) + '</b> — ' + esc(emelRingkasLaporan(g.emel)) +
+                        ' (' + esc(g.kumpulan) + ')</li>';
+                  }).join('') + '</ol>'
+                : '<p class="tiada-data-laporan">Tiada guru yang belum menghantar dalam tempoh ini. Syabas!</p>';
+            const rumusan = [];
+            if (!k.jumlahHantaran) {
+                rumusan.push('Tiada rekod penghantaran RPH dalam tempoh ' + labelTempoh +
+                    ' bagi ' + d.kumpulan + '. Pentadbiran disaran menyemak tagging kumpulan dan mengingatkan guru untuk menghantar RPH mengikut minggu.');
+            } else {
+                rumusan.push('Sebanyak ' + k.jumlahHantaran + ' fail RPH telah dihantar oleh ' +
+                    k.jumlahGuru + ' orang guru bagi ' + d.kumpulan + ' dalam tempoh ' + labelTempoh +
+                    '. Kadar penghantaran keseluruhan ialah ' + k.peratusPenghantaran + '% (' +
+                    k.slotHantar + ' daripada ' + k.slotSepatutnya + ' slot guru-minggu).');
+                if (k.peratusPenghantaran >= 90)
+                    rumusan.push('Kadar penghantaran berada pada tahap cemerlang. Kekalkan pemantauan mingguan supaya konsistensi ini berterusan.');
+                else if (k.peratusPenghantaran >= 70)
+                    rumusan.push('Kadar penghantaran berada pada tahap baik, namun masih ada ruang penambahbaikan. Ketua kumpulan disaran membuat susulan dengan guru yang belum lengkap.');
+                else if (k.peratusPenghantaran >= 50)
+                    rumusan.push('Kadar penghantaran berada pada tahap sederhana dan memerlukan perhatian. Susulan berjadual oleh ketua kumpulan dan pentadbiran disarankan.');
+                else
+                    rumusan.push('Kadar penghantaran berada pada tahap rendah dan memerlukan tindakan segera: semak halangan guru, buat peringatan berkala dan pantau senarai belum hantar setiap minggu.');
+                rumusan.push(k.failBerbintang
+                    ? 'Purata bintang penilaian ketua ialah ' + Number(k.purataBintang).toFixed(2) +
+                      ' daripada 5 berdasarkan ' + k.failBerbintang + ' fail yang telah disemak.'
+                    : 'Belum ada fail yang diberi bintang oleh ketua dalam tempoh ini; semakan ketua perlu disegerakan.');
+                rumusan.push('Refleksi guru direkod pada ' + k.jumlahRefleksi + ' fail (' +
+                    k.peratusRefleksi + '% daripada hantaran).' +
+                    (k.peratusRefleksi >= 70 ? ' Amalan refleksi adalah baik.'
+                     : ' Guru digalakkan menulis refleksi pada setiap fail RPH.'));
+                if (k.guruBelumHantar)
+                    rumusan.push(k.guruBelumHantar + ' orang guru belum menghantar sebarang RPH dalam tempoh ini dan disenaraikan untuk tindakan susulan.');
+            }
+            const logo = sekolah.logoUrl
+                ? '<img class="logo-laporan" src="' + esc(sekolah.logoUrl) + '" alt="Logo sekolah">'
+                : '<span class="logo-laporan logo-laporan-kosong" style="background:' + warna + '">e</span>';
+            return '<div class="kepala-laporan" style="border-bottom:3px solid ' + warna + '">' +
+                logo + '<div class="kepala-laporan-teks"><h1>' + esc(sekolah.nama || 'Portal eRPH') + '</h1>' +
+                '<p>' + esc(sekolah.kod || '') + ' &bull; Portal Pengurusan RPH Digital</p></div></div>' +
+                '<h2 class="tajuk-laporan">ANALISIS LAPORAN PENGHANTARAN RPH</h2>' +
+                '<table class="meta-laporan"><tbody>' +
+                '<tr><th>Kumpulan</th><td>' + esc(d.kumpulan) + '</td><th>Tempoh</th><td>' + esc(labelTempoh) + '</td></tr>' +
+                '<tr><th>Dijana pada</th><td>' + esc(formatTarikhLaporan(d.dijanaPada)) + '</td>' +
+                '<th>Disediakan oleh</th><td>' + esc((d.penyedia || {}).nama || '-') +
+                ' (' + esc((d.penyedia || {}).peranan || '-') + ')</td></tr></tbody></table>' +
+                '<h3 class="seksyen-laporan">1. Ringkasan Pencapaian</h3>' +
+                '<div class="kpi-laporan">' +
+                [['Jumlah Guru', k.jumlahGuru], ['Jumlah Hantaran', k.jumlahHantaran + ' fail'],
+                 ['Peratus Penghantaran', k.peratusPenghantaran + '%'],
+                 ['Purata Bintang', k.failBerbintang ? Number(k.purataBintang).toFixed(2) + ' / 5' : '-'],
+                 ['Refleksi Guru', k.jumlahRefleksi + ' (' + k.peratusRefleksi + '%)'],
+                 ['Belum Hantar', k.guruBelumHantar + ' guru']]
+                .map(x => '<div class="kad-kpi-laporan" style="border-top:3px solid ' + warna +
+                    '"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('') + '</div>' +
+                '<h3 class="seksyen-laporan">2. Penghantaran Mengikut Minggu</h3>' + carta +
+                '<h3 class="seksyen-laporan">3. Analisis Mengikut Guru</h3>' +
+                '<div class="balut-jadual-laporan"><table class="jadual-laporan"><thead><tr>' +
+                '<th>Bil.</th><th>Nama Guru</th><th>Kumpulan</th><th>Hantaran</th><th>Minggu Lengkap</th>' +
+                '<th>Purata Bintang</th><th>Refleksi</th><th>Point</th><th>Status</th></tr></thead>' +
+                '<tbody>' + barisGuru + '</tbody></table></div>' +
+                '<h3 class="seksyen-laporan">4. Guru Belum Menghantar</h3>' + belum +
+                '<h3 class="seksyen-laporan">5. Rumusan</h3>' +
+                rumusan.map(r => '<p class="rumusan-laporan">' + esc(r) + '</p>').join('') +
+                '<div class="tandatangan-laporan">' +
+                '<div><p>Disediakan oleh:</p><div class="garis-tandatangan"></div>' +
+                '<p><b>' + esc((d.penyedia || {}).nama || '') + '</b><br>' +
+                esc((d.penyedia || {}).peranan || '') + '<br>Tarikh: ........................</p></div>' +
+                '<div><p>Disahkan oleh Pentadbir:</p><div class="garis-tandatangan"></div>' +
+                '<p><b>........................................</b><br>Pentadbir Sekolah<br>Tarikh: ........................</p></div></div>' +
+                '<p class="kaki-laporan">Laporan dijana automatik oleh Portal Pengurusan RPH Digital berdasarkan rekod penghantaran semasa.</p>';
+        }
+        window.janaAnalisisLaporan = janaAnalisisLaporan;
+        window.cetakAnalisisLaporan = cetakAnalisisLaporan;
+        window.tutupPratontonLaporan = tutupPratontonLaporan;
+        window.binaHtmlLaporan = binaHtmlLaporan;
+        document.addEventListener('DOMContentLoaded', isiPilihanMingguLaporan);
 
         // --- PAPAN PENDAHULU AWAM (sebelum log masuk) ---
         let lbKumpulan = '';
@@ -1356,7 +1575,7 @@
         //   diulang automatik supaya tiada rekod pendua
         // - had masa 45 saat supaya app tidak tergantung tanpa maklum balas
         const API_BACA = ['getWeeks', 'getTeacherFiles', 'getAdminSubmissionsData', 'getLeaderboard',
-            'getGlobalStats', 'getAllGroups', 'getAllUsers', 'getMasterData', 'getPublicLeaderboard', 'getPublicChecklist', 'getPublicMatrix', 'getMyAiUrl', 'getThumbnails', 'getMarkahTetapan', 'getMyGroups', 'getTetapanSekolah'];
+            'getGlobalStats', 'getAllGroups', 'getAllUsers', 'getMasterData', 'getPublicLeaderboard', 'getPublicChecklist', 'getPublicMatrix', 'getMyAiUrl', 'getThumbnails', 'getMarkahTetapan', 'getMyGroups', 'getTetapanSekolah', 'getAnalisisLaporan'];
         const API_TTL = { getPublicLeaderboard: 60000, getPublicMatrix: 60000,
             getPublicChecklist: 60000, getWeeks: 30000, getAllGroups: 30000,
             getTetapanSekolah: 60000, getMarkahTetapan: 60000, getLeaderboard: 30000,
@@ -2666,6 +2885,7 @@
             if (!res || res.status === "error") return cont.innerHTML = `<p class='text-xs text-red-500'>Ralat muat turun data.</p>`;
             window.masterGroupsCache = res.data || [];
             binaDropdownEmel();
+            if (typeof isiPilihanKumpulanLaporan === 'function') isiPilihanKumpulanLaporan();
             const panduan = document.getElementById('panduanMulaMaster');
             if (panduan && !panduan.classList.contains('blok-aktif')) panduan.classList.toggle('hidden', res.data.length > 0);
             if (res.data.length === 0) return cont.innerHTML =
