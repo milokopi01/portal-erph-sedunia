@@ -140,6 +140,106 @@
             }
             window.ERPH_BRANDING = { namaSekolah: nama, kodSekolah: kod, logoUrl: logo, warnaTema: warna };
         }
+
+        // ---------- MUAT NAIK LOGO SEKOLAH ----------
+        // Logo dimuat naik dikecilkan/mampat dalam pelayar (maks sisi
+        // 512px) jadi data URL kecil (<200KB) yang disimpan dalam medan
+        // logoUrl rekod lesen sekolah — sama seperti URL logo.
+        let logoTetapanSemasa = '';
+        const HAD_FAIL_LOGO = 5 * 1024 * 1024;
+        const HAD_DATA_LOGO = 200 * 1024;
+        function prosesFailLogo(fail) {
+            return new Promise(function (selesai, tolak) {
+                if (!fail) return tolak(new Error('Tiada fail dipilih.'));
+                const jenisSah = ['image/png', 'image/jpeg', 'image/webp'];
+                if (jenisSah.indexOf(fail.type) === -1 &&
+                    !/\.(png|jpe?g|webp)$/i.test(fail.name || '')) {
+                    return tolak(new Error('Format logo tidak disokong. Guna imej PNG, JPG atau WebP sahaja.'));
+                }
+                if (fail.size > HAD_FAIL_LOGO) {
+                    return tolak(new Error('Saiz imej logo melebihi 5MB. Sila pilih imej yang lebih kecil.'));
+                }
+                const urlObjek = URL.createObjectURL(fail);
+                const img = new Image();
+                img.onload = function () {
+                    try {
+                        URL.revokeObjectURL(urlObjek);
+                        const saizCuba = [512, 384, 256, 192, 128];
+                        let terbaik = '';
+                        for (const maks of saizCuba) {
+                            const skala = Math.min(1, maks / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+                            const lebar = Math.max(1, Math.round((img.naturalWidth || img.width) * skala));
+                            const tinggi = Math.max(1, Math.round((img.naturalHeight || img.height) * skala));
+                            const kanvas = document.createElement('canvas');
+                            kanvas.width = lebar; kanvas.height = tinggi;
+                            const ctx = kanvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, lebar, tinggi);
+                            for (const kualiti of [0.92, 0.8, 0.65, 0.5]) {
+                                const data = kanvas.toDataURL('image/webp', kualiti);
+                                if (data.indexOf('data:image/webp') !== 0) break;
+                                if (!terbaik || data.length < terbaik.length) terbaik = data;
+                                if (data.length <= HAD_DATA_LOGO) return selesai(data);
+                            }
+                            const dataPng = kanvas.toDataURL('image/png');
+                            if (!terbaik || dataPng.length < terbaik.length) terbaik = dataPng;
+                            if (dataPng.length <= HAD_DATA_LOGO) return selesai(dataPng);
+                        }
+                        // Sandaran terakhir: JPEG latar putih pada saiz kecil.
+                        const kanvas = document.createElement('canvas');
+                        const skala = Math.min(1, 128 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+                        kanvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * skala));
+                        kanvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * skala));
+                        const ctx = kanvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+                        ctx.drawImage(img, 0, 0, kanvas.width, kanvas.height);
+                        const dataJpeg = kanvas.toDataURL('image/jpeg', 0.72);
+                        if (dataJpeg.length <= HAD_DATA_LOGO) return selesai(dataJpeg);
+                        if (terbaik && terbaik.length <= HAD_DATA_LOGO) return selesai(terbaik);
+                        tolak(new Error('Logo terlalu besar walaupun selepas dimampatkan. Sila guna imej logo yang lebih ringkas.'));
+                    } catch (e) { tolak(new Error('Logo tidak dapat diproses. Cuba imej lain.')); }
+                };
+                img.onerror = function () {
+                    URL.revokeObjectURL(urlObjek);
+                    tolak(new Error('Fail itu bukan imej yang sah. Guna PNG, JPG atau WebP.'));
+                };
+                img.src = urlObjek;
+            });
+        }
+        window.prosesFailLogo = prosesFailLogo;
+        function kemasStatusLogoTetapan() {
+            const status = document.getElementById('statusLogoTetapan');
+            if (!status) return;
+            status.textContent = logoTetapanSemasa.indexOf('data:image/') === 0
+                ? 'Logo dimuat naik dan akan disimpan bersama tetapan.'
+                : (logoTetapanSemasa ? 'Logo guna URL di atas.' : 'Belum ada logo. Muat naik imej atau tampal URL logo.');
+        }
+        function muatNaikLogoTetapan(input) {
+            const fail = input && input.files && input.files[0];
+            if (!fail) return;
+            prosesFailLogo(fail).then(function (dataUrl) {
+                logoTetapanSemasa = dataUrl;
+                const medanUrl = document.getElementById('tetapanLogoSekolah');
+                if (medanUrl) medanUrl.value = '';
+                pratontonTetapanSekolah();
+                kemasStatusLogoTetapan();
+            }).catch(function (ralat) {
+                Swal.fire('Logo Tidak Diterima', ralat.message, 'error');
+            }).finally(function () { input.value = ''; });
+        }
+        function buangLogoTetapan() {
+            logoTetapanSemasa = '';
+            const medanUrl = document.getElementById('tetapanLogoSekolah');
+            if (medanUrl) medanUrl.value = '';
+            pratontonTetapanSekolah();
+            kemasStatusLogoTetapan();
+        }
+        function urlLogoTetapanBerubah() {
+            const medanUrl = document.getElementById('tetapanLogoSekolah');
+            logoTetapanSemasa = medanUrl ? medanUrl.value.trim() : '';
+            pratontonTetapanSekolah();
+            kemasStatusLogoTetapan();
+        }
         function paparLesenKomersialTamat(tajuk, mesej) {
             lesenKomersialAktif = false;
             const lama = document.getElementById('lesenTamatOverlay');
@@ -278,7 +378,7 @@
         function pratontonTetapanSekolah() {
             const nama = (document.getElementById('tetapanNamaSekolah') || {}).value || '';
             const kod = (document.getElementById('tetapanKodSekolah') || {}).value || '';
-            const logo = (document.getElementById('tetapanLogoSekolah') || {}).value || '';
+            const logo = logoTetapanSemasa || '';
             const warna = (document.getElementById('tetapanWarnaSekolah') || {}).value || '#1D4ED8';
             const pNama = document.getElementById('pratontonNamaSekolah');
             if (pNama) pNama.textContent = nama ? 'eRPH ' + nama : 'eRPH';
@@ -301,7 +401,10 @@
                 const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
                 set('tetapanNamaSekolah', t.namaSekolah);
                 set('tetapanKodSekolah', t.kodSekolah || KOD_SEKOLAH_URL);
-                set('tetapanLogoSekolah', t.logoUrl);
+                logoTetapanSemasa = String(t.logoUrl || '').trim();
+                set('tetapanLogoSekolah',
+                    logoTetapanSemasa.indexOf('data:image/') === 0 ? '' : logoTetapanSemasa);
+                kemasStatusLogoTetapan();
                 if (t.warnaTema) set('tetapanWarnaSekolah', t.warnaTema);
                 pratontonTetapanSekolah();
             } catch (e) {}
@@ -310,7 +413,7 @@
             const tetapan = {
                 namaSekolah: document.getElementById('tetapanNamaSekolah').value.trim(),
                 kodSekolah: document.getElementById('tetapanKodSekolah').value.trim().toUpperCase(),
-                logoUrl: document.getElementById('tetapanLogoSekolah').value.trim(),
+                logoUrl: logoTetapanSemasa.trim(),
                 warnaTema: document.getElementById('tetapanWarnaSekolah').value
             };
             if (!tetapan.namaSekolah) {
@@ -3748,6 +3851,7 @@
 var KUNCI_SESI = "kataLaluanPemilikLesen";
 var kataLaluanPemilik = sessionStorage.getItem(KUNCI_SESI) || "";
 var senaraiSekolahSemasa = [];
+var logoBorangSemasa = "";
 
 function el(id) { return document.getElementById(id); }
 
@@ -4072,8 +4176,21 @@ function bukaBorangSekolah(sekolah) {
     '<label for="pp-fKodMaster">Kata laluan Master Admin sekolah (pilihan)</label>' +
     '<input type="text" id="pp-fKodMaster" value="' + escapeHtml(s.kodMaster || "") + '" placeholder="Kosong = dijana automatik unik">' +
     '<p class="pp-mesej-modal">Kod unik sekolah ini untuk Akses Master Admin. Kosongkan semasa daftar untuk dijana automatik. Master Admin sekolah boleh tukar sendiri di portal mereka; jika mereka lupa, pemilik boleh lihat kata laluan semasa pada kad sekolah dan reset dengan butang RESET KATA LALUAN MASTER. Simpan terus berkuat kuasa.</p>' +
-    '<label for="pp-fLogo">URL logo sekolah</label>' +
-    '<input type="url" id="pp-fLogo" value="' + escapeHtml(s.logoUrl || "") + '" placeholder="https://…/logo.png">' +
+    '<label for="pp-fLogo">Logo sekolah — muat naik imej atau tampal URL</label>' +
+    '<div class="pp-baris-logo">' +
+      '<span class="pp-pratonton-logo" id="pp-pratontonLogo"></span>' +
+      '<div class="pp-logo-kawalan">' +
+        '<div class="pp-logo-butang">' +
+          '<button type="button" class="pp-btn pp-cyan pp-kecil" id="pp-btnMuatNaikLogo">MUAT NAIK LOGO</button>' +
+          '<button type="button" class="pp-btn pp-putih pp-kecil" id="pp-btnBuangLogo">BUANG LOGO</button>' +
+        "</div>" +
+        '<input type="url" id="pp-fLogo" value="' +
+          escapeHtml(String(s.logoUrl || "").indexOf("data:image/") === 0 ? "" : (s.logoUrl || "")) +
+          '" placeholder="atau tampal URL logo https://…/logo.png">' +
+        '<p class="pp-mesej-modal" id="pp-statusLogo"></p>' +
+      "</div>" +
+    "</div>" +
+    '<input type="file" id="pp-failLogo" accept="image/png,image/jpeg,image/webp" class="pp-tersembunyi">' +
     '<label for="pp-fWarnaTeks">Warna tema</label>' +
     '<div class="pp-baris-warna">' +
       '<input type="color" id="pp-fWarnaPilih" value="' + warnaAwal + '">' +
@@ -4106,6 +4223,47 @@ function bukaBorangSekolah(sekolah) {
       el("pp-fWarnaPilih").value = el("pp-fWarnaTeks").value.trim();
     }
   });
+
+  // Logo sekolah: muat naik imej (dimampat dalam pelayar jadi data
+  // URL) atau tampal URL. Muat naik menggantikan URL.
+  logoBorangSemasa = String(s.logoUrl || "").trim();
+  function pratontonLogoBorang() {
+    var kotak = el("pp-pratontonLogo");
+    if (kotak) kotak.innerHTML = logoBorangSemasa
+      ? '<img src="' + escapeHtml(logoBorangSemasa) + '" alt="Pratonton logo sekolah">'
+      : '<span>Tiada logo</span>';
+    var status = el("pp-statusLogo");
+    if (status) status.textContent =
+      logoBorangSemasa.indexOf("data:image/") === 0
+        ? "Logo dimuat naik dan akan disimpan bersama rekod sekolah."
+        : (logoBorangSemasa ? "Logo guna URL di atas."
+           : "PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.");
+  }
+  pratontonLogoBorang();
+  el("pp-btnMuatNaikLogo").addEventListener("click", function () {
+    el("pp-failLogo").click();
+  });
+  el("pp-failLogo").addEventListener("change", function () {
+    var fail = el("pp-failLogo").files && el("pp-failLogo").files[0];
+    if (!fail) return;
+    window.prosesFailLogo(fail).then(function (dataUrl) {
+      logoBorangSemasa = dataUrl;
+      el("pp-fLogo").value = "";
+      pratontonLogoBorang();
+    }).catch(function (ralat) {
+      // Popup tengah 3D; borang di belakang tidak hilang.
+      Swal.fire("Logo Tidak Diterima", ralat.message, "error");
+    }).finally(function () { el("pp-failLogo").value = ""; });
+  });
+  el("pp-btnBuangLogo").addEventListener("click", function () {
+    logoBorangSemasa = "";
+    el("pp-fLogo").value = "";
+    pratontonLogoBorang();
+  });
+  el("pp-fLogo").addEventListener("input", function () {
+    logoBorangSemasa = el("pp-fLogo").value.trim();
+    pratontonLogoBorang();
+  });
   el("pp-btnBorangBatal").addEventListener("click", tutupModal);
   el("pp-btnBorangSimpan").addEventListener("click", function () {
     simpanSekolah(edit ? s.kodSekolah : null);
@@ -4120,7 +4278,7 @@ function simpanSekolah(kodAsal) {
     kodMaster: el("pp-fKodMaster").value.trim(),
     sheetId: ekstrakIdGoogle(el("pp-fSheetId").value),
     driveFolderId: ekstrakIdGoogle(el("pp-fFolderId").value),
-    logoUrl: el("pp-fLogo").value.trim(),
+    logoUrl: String(logoBorangSemasa || "").trim(),
     warnaTema: el("pp-fWarnaTeks").value.trim(),
     emelPentadbir: el("pp-fEmel").value.trim(),
     telefon: el("pp-fTelefon").value.trim(),

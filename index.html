@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
     <script>const CONFIG = { // BARIS 5: URL SATU APPS SCRIPT (isi selepas deploy Code.gs) | 6: LINK AI | 7: WHATSAPP PEMILIK
-        API_URL: "https://script.google.com/macros/s/AKfycbxug7zfPNLHjfVSWoNxQvIiUyR6h4MknJLIaUID6gDaAQa9nynXaqhG_a_HYVD2HNXtjQ/exec", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
+        API_URL: "", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
         GEMINI_RPH_URL: "https://share.gemini.google/qBrBRenIQcKw",
         WHATSAPP_PEMILIK: "01110661077"
     };</script>
@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-panel-dalam-index1">
+    <link rel="stylesheet" href="style.css?v=20261221-logo-upload1">
 </head>
 <body class="tema-korporat">
 
@@ -361,7 +361,15 @@
                 <div class="grid-tetapan-sekolah">
                     <label>Nama Sekolah<input type="text" id="tetapanNamaSekolah" placeholder="Contoh: SK SUNGAI ULAR" oninput="pratontonTetapanSekolah()"></label>
                     <label>Kod Sekolah<input type="text" id="tetapanKodSekolah" placeholder="Contoh: KBA5018" oninput="pratontonTetapanSekolah()"></label>
-                    <label>URL Logo Sekolah<input type="text" id="tetapanLogoSekolah" placeholder="https://... (kosongkan jika tiada)" oninput="pratontonTetapanSekolah()"></label>
+                    <div class="medan-logo-tetapan"><span class="label-tetapan">Logo Sekolah — muat naik imej atau tampal URL</span>
+                        <div class="baris-butang-logo">
+                            <button type="button" class="btn-logo btn-logo-naik" onclick="document.getElementById('failLogoTetapan').click()">MUAT NAIK LOGO</button>
+                            <button type="button" class="btn-logo btn-logo-buang" onclick="buangLogoTetapan()">BUANG LOGO</button>
+                        </div>
+                        <input type="file" id="failLogoTetapan" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="muatNaikLogoTetapan(this)">
+                        <input type="text" id="tetapanLogoSekolah" placeholder="atau tampal URL logo https://... (kosongkan jika tiada)" oninput="urlLogoTetapanBerubah()">
+                        <small class="status-logo-tetapan" id="statusLogoTetapan">PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.</small>
+                    </div>
                     <label>Warna Tema<input type="color" id="tetapanWarnaSekolah" value="#1D4ED8" oninput="pratontonTetapanSekolah()"></label>
                 </div>
                 <div class="pratonton-sekolah" id="pratontonSekolah">
@@ -541,7 +549,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-panel-dalam-index1"></script>
+    <script src="app.js?v=20261221-logo-upload1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

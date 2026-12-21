@@ -2519,3 +2519,21 @@ body.tema-korporat>.popup-login-overlay,.popup-login-overlay{
 @keyframes pp-putar{ to { transform: rotate(360deg); } }
 #panelPemilikApp .pp-kad-sekolah .pp-atas{flex-wrap:wrap}
 #panelPemilikApp .pp-nama-sekolah{overflow-wrap:break-word;word-break:normal;min-width:140px}
+
+
+/* ---------- Muat naik logo sekolah ---------- */
+.grid-tetapan-sekolah .label-tetapan{display:block;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9}
+.medan-logo-tetapan input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:13px}
+.baris-butang-logo{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn-logo{flex:1 1 130px;min-height:44px;border:0;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:900;letter-spacing:.04em;cursor:pointer;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 14px rgba(2,6,23,.35)}
+.btn-logo:active{transform:translateY(1px)}
+.btn-logo-naik{background:linear-gradient(145deg,#0891b2,#2563eb)}
+.btn-logo-buang{background:linear-gradient(145deg,#475569,#334155)}
+.status-logo-tetapan{display:block;margin-top:6px;font-size:11px;color:#94a3b8}
+#panelPemilikApp .pp-baris-logo{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+#panelPemilikApp .pp-pratonton-logo{flex:0 0 84px;width:84px;height:84px;border-radius:18px;border:1px solid #c9e0f3;background:#fff;display:grid;place-items:center;overflow:hidden;color:#7d99b5;font-size:11px;font-weight:700;text-align:center;padding:6px;box-sizing:border-box}
+#panelPemilikApp .pp-pratonton-logo img{width:100%;height:100%;object-fit:contain}
+#panelPemilikApp .pp-logo-kawalan{flex:1 1 220px;min-width:0}
+#panelPemilikApp .pp-logo-butang{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#panelPemilikApp .pp-logo-butang .pp-btn{flex:1 1 130px}
+#panelPemilikApp .pp-tersembunyi{display:none}

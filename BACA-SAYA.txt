@@ -41,3 +41,23 @@ NOTA PENTING
 - Tarikh tamat lesen hanya pemilik dan Master Admin sekolah
   nampak. Guru biasa tidak nampak.
   GitHub awam.
+
+KEMAS KINI LOGO SEKOLAH (muat naik imej)
+---------------------------------------
+- Panel pemilik (?pemilik=1), borang Tambah/Edit Sekolah:
+  butang MUAT NAIK LOGO untuk pilih imej PNG/JPG/WebP
+  (maks 5MB) dari telefon/komputer, pratonton serta-merta,
+  butang BUANG LOGO. Medan URL logo kekal sebagai pilihan;
+  muat naik menggantikan URL. Logo dikecilkan automatik
+  dalam pelayar dan disimpan dalam rekod sekolah; portal
+  sekolah memaparkannya pada bar atas.
+- Master Admin sekolah juga boleh muat naik logo dalam
+  Tetapan Sekolah portal mereka, cara yang sama.
+- Fail GitHub: index.html, style.css, app.js.
+  PENTING: API_URL baris 5 index.html dalam repo live sudah
+  diisi — salin URL sedia ada itu ke baris 5 index.html
+  baharu ini dahulu, jangan timpa dengan baris kosong.
+- Code.gs berubah (pengesahan logo di pelayan): tampal
+  semula dalam Apps Script dan Deploy > Manage deployments
+  > Edit > New version (URL kekal sama). Jangan upload
+  Code.gs ke GitHub awam.

@@ -205,6 +205,28 @@ function senaraiSekolah_() {
   };
 }
 
+
+/**
+ * Sahkan medan logo sekolah: kosong, URL http/https, atau data URL
+ * imej hasil muat naik (PNG/JPG/WebP, dimampat dalam pelayar).
+ * Rekod lama berlogo URL kekal sah.
+ */
+function sahkanLogo_(logo) {
+  var nilai = String(logo || "").trim();
+  if (!nilai) return "";
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(nilai)) {
+    if (nilai.length > 4096) throw new Error("URL logo terlalu panjang.");
+    return nilai;
+  }
+  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(nilai)) {
+    if (nilai.length > 200 * 1024) {
+      throw new Error("Logo yang dimuat naik terlalu besar. Sila muat naik semula logo yang lebih kecil.");
+    }
+    return nilai;
+  }
+  throw new Error("Logo tidak sah. Muat naik imej PNG/JPG/WebP atau tampal URL logo http/https.");
+}
+
 /**
  * Daftar sekolah baharu. Kunci lesen dijana automatik dan unik.
  * data: { kodSekolah, namaSekolah, logoUrl, warnaTema,
@@ -242,7 +264,7 @@ function daftarSekolah_(data) {
       kodSekolah: kod,
       namaSekolah: nama,
       kunciLesen: janaKunciLesenUnik_(),
-      logoUrl: String(data.logoUrl || "").trim(),
+      logoUrl: sahkanLogo_(data.logoUrl),
       warnaTema: String(data.warnaTema || "").trim(),
       tarikhMula: tarikhMula,
       tarikhTamat: tarikhTamat,
@@ -325,6 +347,7 @@ function kemasKiniSekolah_(data) {
       if (!tamat) throw new Error("Format tarikh tamat tidak sah. Guna format YYYY-MM-DD.");
       rekod.tarikhTamat = tamat;
     }
+    rekod.logoUrl = sahkanLogo_(rekod.logoUrl);
     if (!rekod.namaSekolah) throw new Error("Nama sekolah tidak boleh kosong.");
     if (!rekod.kodMaster) rekod.kodMaster = janaKodMasterUnik_();
     if (String(rekod.kodMaster).length < 6) {
@@ -2560,7 +2583,8 @@ function backendSimpanTetapanSekolah(data) {
     }
     const rekod = rekodSemasa_();
     rekod.namaSekolah = namaSekolah;
-    rekod.logoUrl = String(t.logoUrl || "").trim();
+    try { rekod.logoUrl = sahkanLogo_(t.logoUrl); }
+    catch (eLogo) { return { status: "error", message: eLogo.message }; }
     rekod.warnaTema = warnaTema;
     rekod.dikemasKiniPada = masaSekarang_();
     tulisRekodPadaBaris_(KONTEKS_SEKOLAH.baris, rekod);
