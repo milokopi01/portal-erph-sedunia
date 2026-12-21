@@ -35,7 +35,7 @@
 // WAJIB TUKAR: kata laluan pemilik untuk panel pemilik.
 // Jika Script Properties "KATA_LALUAN_PEMILIK" ditetapkan, nilai
 // itu mengatasi pemalar ini (cara yang lebih selamat).
-var KATA_LALUAN_PEMILIK = "TUKAR-KATA-LALUAN-INI";
+var KATA_LALUAN_PEMILIK = "202020";
 
 // PILIHAN: ID Google Sheet sedia ada untuk simpan rekod lesen
 // (contohnya Sheet sedia ada milik pemilik sendiri). Jika diisi,

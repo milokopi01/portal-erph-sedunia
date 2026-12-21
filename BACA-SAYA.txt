@@ -1,0 +1,43 @@
+eRPH KOMERSIAL — SATU APPS SCRIPT UNTUK SEMUA SEKOLAH
+=====================================================
+
+STRUKTUR PAKEJ
+--------------
+  index.html        Portal sekolah (upload GitHub).
+  style.css         Gaya paparan (upload GitHub).
+  app.js            Logik portal (upload GitHub).
+  Panel pemilik duduk dalam index.html yang sama,
+  dibuka dengan pautan khas ?pemilik=1 sahaja.
+  Code.gs               SATU Apps Script: pelayan lesen +
+                        pelayan semua sekolah. Tampal dalam
+                        Apps Script akaun pemilik sahaja.
+  PANDUAN-KOMERSIAL.md  Panduan pasang langkah demi langkah.
+  SOP-Komersial-eRPH-Sekolah.md  SOP model komersial.
+
+CARA RINGKAS
+------------
+1. Tukar kata laluan pemilik di bahagian atas Code.gs.
+   ID Sheet lesen dan ID folder Drive pemilik sudah terisi.
+2. Deploy Code.gs SEKALI sebagai Web App dalam akaun pemilik
+   (Execute as: Me, Who has access: Anyone). Salin URL /exec.
+3. Isi URL itu pada baris 5 index.html sahaja.
+   Upload tiga fail app ke satu repo GitHub.
+4. Daftar setiap sekolah dalam panel pemilik. Isi ID Sheet +
+   ID folder Drive sekolah itu, atau kosongkan untuk database
+   auto-cipta berasingan dalam folder Drive pemilik.
+   Simpan terus berkuat kuasa — tiada butang hantar, sekolah
+   tidak deploy apa-apa.
+5. Beri pautan ?sekolah=KODSEKOLAH dan kata laluan Master
+   Admin kepada pentadbir sekolah.
+
+NOTA PENTING
+------------
+- Script berjalan dalam akaun pemilik. Sheet/folder ID yang
+  diberi sekolah mesti dikongsi (editor) kepada akaun Google
+  pemilik supaya script boleh mengaksesnya.
+- Kuota akaun pemilik dikongsi semua sekolah pelanggan.
+- Kata laluan Master setiap sekolah unik, boleh ditukar
+  sekolah sendiri, dan pemilik boleh lihat/reset dalam panel.
+- Tarikh tamat lesen hanya pemilik dan Master Admin sekolah
+  nampak. Guru biasa tidak nampak.
+  GitHub awam.
