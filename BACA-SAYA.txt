@@ -1,0 +1,88 @@
+BACA-SAYA — Pakej Komersial eRPH
+================================
+
+Baca fail ini dahulu. Selepas itu ikut PANDUAN-KOMERSIAL.md langkah demi
+langkah, satu langkah pada satu masa. Jangan lompat langkah.
+
+STRUKTUR FOLDER PAKEJ
+---------------------
+erph-komersial/
+  BACA-SAYA.txt                      Fail ini. Baca dahulu.
+  PANDUAN-KOMERSIAL.md               Panduan langkah demi langkah untuk Naim.
+  SOP-Komersial-eRPH-Sekolah.md      SOP model komersial eRPH untuk sekolah.
+  app/
+    index.html                       App eRPH yang dibuka sekolah.
+    style.css                        Gaya paparan app.
+    app.js                           Logik app.
+    Code.gs                          Pelayan app setiap sekolah.
+  lesen/
+    Code.gs                          Pelayan lesen pusat milik Naim.
+    panel-pemilik.html               Panel pemilik: daftar/lanjut/sekat sekolah,
+                                  ejas ID Sheet + ID folder Drive setiap
+                                  sekolah dan hantar ke pelayan sekolah.
+                                  ID dikosongkan = auto database berasingan
+                                  dicipta dalam akaun pemilik (lencana
+                                  DATABASE PEMILIK (AUTO), perkongsian
+                                  pautan editor); ID diberi = DATABASE
+                                  SEKOLAH. apiUrl sekolah tetap wajib.
+
+FAIL UNTUK GITHUB vs JANGAN UPLOAD AWAM
+--------------------------------------
+Upload ke repo GitHub sedia ada, sebelah-menyebelah dalam folder yang sama:
+  - app/index.html
+  - app/style.css
+  - app/app.js
+
+JANGAN upload ke GitHub awam (semua Code.gs):
+  - app/Code.gs      Hanya tampal dalam Apps Script akaun setiap sekolah.
+  - lesen/Code.gs    Hanya tampal dalam Apps Script akaun Naim sendiri.
+
+Panel pemilik lesen/panel-pemilik.html juga untuk Naim sahaja: buka dari
+peranti Naim sendiri, jangan beri fail/pautan panel ini kepada sekolah.
+
+APA YANG PERLU DIISI NAIM
+------------------------
+1. lesen/Code.gs
+   - Tukar KATA_LALUAN_PEMILIK kepada kata laluan pemilik pilihan Naim.
+     Kata laluan ini untuk log masuk panel pemilik. Jangan kongsi.
+
+2. app/index.html
+   - Baris 7: isi LICENSE_API_URL dengan URL pelayan lesen (berakhir /exec)
+     selepas lesen/Code.gs dideploy.
+   - Baris 8: isi WHATSAPP_PEMILIK dengan nombor WhatsApp Naim format
+     antarabangsa tanpa +, ruang atau sengkang (contoh format: 60123456789).
+   - Baris 5 API_URL jangan ubah: itu pelayan sedia ada SK Selama.
+
+3. lesen/panel-pemilik.html
+   - Isi LICENSE_API_URL di bahagian atas fail dengan URL pelayan lesen
+     yang sama seperti baris 7 app/index.html.
+
+ID DATABASE SETIAP SEKOLAH — NAIM YANG EJAS
+------------------------------------------
+ID Sheet dan ID folder Google Drive setiap sekolah diejas oleh Naim
+sendiri dalam panel pemilik (borang daftar/edit sekolah), bukan dengan
+mengedit kod. Selepas simpan, tekan butang HANTAR KE SEKOLAH pada kad
+sekolah itu; tetapan dihantar ke pelayan sekolah dan berkuat kuasa
+serta-merta tanpa deploy semula. Sheet/folder mesti boleh dibuka oleh
+akaun Google yang deploy pelayan sekolah. Hantaran pertama menetapkan
+kunci lesen di pelayan sekolah — buat sendiri semasa setup.
+
+KATA LALUAN MASTER ADMIN SETIAP SEKOLAH
+--------------------------------------
+Setiap sekolah ada kata laluan Master Admin unik (dijana automatik
+semasa daftar jika medan dikosongkan). Master Admin sekolah boleh
+tukar sendiri dalam panel KAWALAN PUSAT blok TUKAR KATA LALUAN MASTER
+ADMIN; rekod panel pemilik dikemas kini automatik. Jika sekolah lupa,
+Naim boleh lihat kata laluan semasa pada kad sekolah dalam panel
+pemilik (butang Tunjuk/Salin) atau tekan RESET KATA LALUAN MASTER —
+kata laluan baharu dihantar ke pelayan sekolah serta-merta dan kata
+laluan lama mati. Kata laluan disimpan boleh dibaca pemilik untuk
+tujuan reset ini; nyatakan dalam perjanjian lesen sekolah.
+
+LANGKAH PERTAMA
+---------------
+Deploy pelayan lesen dahulu: ikut Langkah 1 dalam PANDUAN-KOMERSIAL.md
+(cipta projek Apps Script baharu dalam akaun Naim, tampal lesen/Code.gs,
+tukar KATA_LALUAN_PEMILIK, deploy Web App Execute as Me / Anyone, salin
+URL /exec). Selagi langkah ini dan pengisian LICENSE_API_URL belum siap,
+mod multi-sekolah belum live.

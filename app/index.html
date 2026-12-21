@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <script>const CONFIG = { // BARIS 5: API SEKOLAH LALAI | 6: LINK AI | 7: PELAYAN LESEN | 8: WHATSAPP PEMILIK
+        API_URL: "https://script.google.com/macros/s/AKfycbyMaTYjpuUY_eDDd9rnWOdiTj6HsbP9MCvfaXPR0kbKBBUN9z-sM1MTiYnwzzoND1gECg/exec",
+        GEMINI_RPH_URL: "https://share.gemini.google/qBrBRenIQcKw",
+        LICENSE_API_URL: "", // <-- ISI URL WEB APP PELAYAN LESEN DI SINI (baris 7)
+        WHATSAPP_PEMILIK: "01110661077"
+    };</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eRPH SK SELAMA (K)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- ADOBE PDF VIEWER SDK -->
+    <!-- GOOGLE SIGN-IN CLIENT -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="stylesheet" href="style.css?v=20261221-kod-master1">
+</head>
+<body class="tema-korporat">
+
+
+    <div id="popupTahniah" role="dialog" aria-modal="true" aria-labelledby="tahniahTajuk">
+        <div class="tahniah-kad" id="tahniahKad">
+            <div class="tahniah-trofi">🏆</div>
+            <div class="tahniah-tajuk" id="tahniahTajuk">TAHNIAH!</div>
+            <p class="tahniah-sub" id="tahniahSub">RPH anda berjaya dihantar.</p>
+            <div class="tahniah-butiran">
+                <div><small>FAIL DIHANTAR</small><b id="tahniahBilFail">1 fail</b></div>
+                <div><small>MINGGU</small><b id="tahniahMinggu">MINGGU 1</b></div>
+            </div>
+            <p class="tahniah-sub" style="font-size:12.5px;margin:0 0 18px">⭐ Menunggu semakan dan bintang ketua kumpulan. Teruskan usaha cemerlang, cikgu!</p>
+            <button class="tahniah-btn" onclick="tutupPopupTahniah()">🎉 TERIMA KASIH</button>
+        </div>
+    </div>
+    <div id="loading" class="loading-overlay" role="status" aria-live="polite">
+        <div class="kad-loading-3d">
+            <div class="gelung-loading-3d" aria-hidden="true"></div>
+            <p id="loadText">SEDANG MEMPROSES...</p>
+            <small>Sila tunggu sebentar…</small>
+        </div>
+    </div>
+
+    <!-- PDF VIEWER MODAL -->
+    <div id="pdfModal" class="fixed inset-0 z-[100] hidden bg-black/95 flex flex-col">
+        <div class="flex justify-between items-center p-3 bg-slate-900 text-white border-b border-slate-700 shadow-xl">
+            <div class="flex items-center space-x-2 truncate">
+                <span class="material-icons text-red-500">picture_as_pdf</span>
+                <span id="pdfTitle" class="font-bold text-xs uppercase tracking-wide">PDF Editor</span>
+            </div>
+            <button onclick="closePDF()" class="bg-red-600 px-4 py-2 rounded-lg text-[10px] font-black hover:bg-red-500 shadow transition-colors flex items-center"><span class="material-icons text-sm mr-1">close</span>TUTUP</button>
+        </div>
+        <div id="adobe-dc-view" class="flex-1 w-full bg-gray-100"></div>
+    </div>
+
+    <nav class="glass-nav sticky top-0 z-50">
+        <div class="nav-inner">
+            <div class="flex items-center space-x-2">
+                <div class="logo-3d" id="logoSekolahNav"><span class="material-icons">cloud_done</span></div>
+                <span class="jenama"><span class="nama" id="namaSekolahNav">eRPH SK SELAMA (K)</span><span class="sub">Portal Pengurusan RPH Digital</span></span>
+            </div>
+            <div class="flex items-center gap-1 md:gap-2">
+                <button id="btnPopupLogin" onclick="bukaPopupLogMasuk()" class="butang-nav-login hidden" title="Log Masuk">
+                    <span class="material-icons text-[16px] md:text-lg">login</span>
+                    <span class="ml-1">Log Masuk</span>
+                </button>
+                <button id="groupBtn" onclick="showGroupSelection()" class="hidden bg-indigo-600/80 p-2 md:px-3 md:py-2 rounded-full text-xs font-bold text-white shadow-lg hover:bg-indigo-500 hover:scale-105 transition-transform flex items-center justify-center" title="Kumpulan">
+                    <span class="material-icons text-[16px] md:text-lg">groups</span>
+                    <span class="hidden md:inline ml-1">Kumpulan</span>
+                </button>
+                <button id="switchRoleBtn" onclick="switchRoleView()" class="hidden bg-green-500/80 p-2 md:px-3 md:py-2 rounded-full text-xs font-bold text-white shadow-lg hover:bg-green-600 hover:scale-105 transition-transform flex items-center justify-center" title="Tukar Mod">
+                    <span class="material-icons text-[16px] md:text-lg">school</span>
+                    <span class="hidden md:inline ml-1">Mod Guru</span>
+                </button>
+                <button id="changePassBtn" onclick="changeOwnPassword()" class="hidden bg-yellow-500/80 p-2 md:px-3 md:py-2 rounded-full text-xs font-bold text-white shadow-lg hover:bg-yellow-400 hover:scale-105 transition-transform flex items-center justify-center" title="Tukar Password">
+                    <span class="material-icons text-[16px] md:text-lg">vpn_key</span>
+                    <span class="hidden md:inline ml-1">Pass</span>
+                </button>
+                <button id="logoutBtn" onclick="doLogout()" class="hidden bg-red-500/80 p-2 md:px-4 md:py-2 rounded-full text-xs font-bold shadow-lg hover:bg-red-600 hover:scale-105 transition-transform flex items-center justify-center" title="Keluar">
+                    <span class="material-icons text-[16px] md:text-lg">logout</span>
+                    <span class="hidden md:inline ml-1">Keluar</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="bekas-utama">
+        <section class="hero">
+            <span class="lencana"><span class="material-icons" style="font-size:15px">verified</span> Sistem Rasmi Sekolah</span>
+            <h1>Portal Pengurusan <span class="emas">RPH Digital</span></h1>
+            <p id="ayatBannerSekolah">Penghantaran, semakan dan penilaian Rancangan Pengajaran Harian guru SK SELAMA (K) secara dalam talian — tersusun mengikut kumpulan dan minggu, boleh diakses dari komputer dan telefon.</p>
+            <div class="aliran-kerja" aria-label="Aliran kerja portal">
+                <div class="langkah-aliran">
+                    <span class="medalion-aliran biru"><span class="material-icons">cloud_upload</span><i>1</i></span>
+                    <div><strong>Hantar RPH</strong><small>Guru muat naik ikut kumpulan dan minggu</small></div>
+                </div>
+                <span class="anak-panah-aliran material-icons" aria-hidden="true">arrow_forward</span>
+                <div class="langkah-aliran">
+                    <span class="medalion-aliran cyan"><span class="material-icons">fact_check</span><i>2</i></span>
+                    <div><strong>Semakan Pentadbir</strong><small>Ketua semak dan beri ulasan</small></div>
+                </div>
+                <span class="anak-panah-aliran material-icons" aria-hidden="true">arrow_forward</span>
+                <div class="langkah-aliran">
+                    <span class="medalion-aliran emas"><span class="material-icons">star</span><i>3</i></span>
+                    <div><strong>Penilaian Bintang</strong><small>Markah dan bintang direkod</small></div>
+                </div>
+                <span class="anak-panah-aliran material-icons" aria-hidden="true">arrow_forward</span>
+                <div class="langkah-aliran">
+                    <span class="medalion-aliran ungu"><span class="material-icons">emoji_events</span><i>4</i></span>
+                    <div><strong>Papan Pendahulu</strong><small>Kedudukan guru dipaparkan</small></div>
+                </div>
+            </div>
+        </section>
+        <div id="popupLoginOverlay" class="popup-login-overlay" role="dialog" aria-modal="true" aria-labelledby="tajukPopupLogin">
+        <div id="loginSection" class="glass-panel kad-popup-login p-8 rounded-3xl shadow-2xl">
+            <button type="button" class="butang-tutup-login" onclick="tutupPopupLogMasuk(true)" aria-label="Tutup popup log masuk" title="Tutup">
+                <span class="material-icons">close</span>
+            </button>
+            <div class="text-center mb-6">
+                <span class="lencana-login">Akses Guru &amp; Pentadbir</span>
+                <h1 id="tajukPopupLogin" class="text-3xl font-black text-slate-800 mb-1">SELAMAT DATANG</h1>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portal Pengurusan RPH Digital</p>
+            </div>
+            <div class="flex justify-around mb-8 border-b pb-2">
+                <button onclick="toggleAuth('login')" id="btnTabLogin" class="font-bold text-indigo-900 border-b-4 border-indigo-600 pb-2 transition-all">LOG MASUK</button>
+                <button onclick="toggleAuth('signup')" id="btnTabSignup" class="font-bold text-gray-400 pb-2 hover:text-indigo-500 transition-all">DAFTAR</button>
+            </div>
+            
+            <!-- CLEANED LOGIN SECTION -->
+            <div id="divLogin">
+                <div class="text-center mb-6 px-4">
+                     <p class="text-gray-400 text-xs font-medium">Sila gunakan akaun Google (Delima).</p>
+                </div>
+                
+                <!-- GOOGLE SIGN-IN CONFIGURATION (PASTIKAN CLIENT ID ANDA BETUL) -->
+                <div id="g_id_onload"
+                     data-client_id="1069445355837-u97af72e6kh3olq6hd8tkpq6vboodn7n.apps.googleusercontent.com"
+                     data-context="signin"
+                     data-ux_mode="popup"
+                     data-callback="handleCredentialResponse"
+                     data-auto_prompt="false">
+                </div>
+                
+                <div class="flex justify-center my-6">
+                    <div class="g_id_signin"
+                         data-type="standard"
+                         data-shape="pill"
+                         data-theme="filled_blue"
+                         data-text="signin_with"
+                         data-size="large"
+                         data-logo_alignment="left"
+                         data-width="280">
+                    </div>
+                </div>
+
+                <div class="kotak-delima">
+                    <p><b>Akaun DELIMa:</b> cukup log masuk Google di atas, akaun DELIMa anda sudah dikira aktif digunakan. Setiap kali anda hantar fail RPH, app turut ping akaun Google anda secara senyap supaya akaun kekal aktif.</p>
+                </div>
+                <button type="button" onclick="tutupPopupLogMasuk(true)" class="pautan-lihat-dahulu">Lihat papan pendahulu dahulu</button>
+                <button onclick="accessMaster()" class="w-full mt-4 text-[10px] text-gray-400 uppercase tracking-widest font-bold hover:text-indigo-500">Akses Master Admin</button>
+            </div>
+
+            <div id="divSignup" class="hidden space-y-4">
+                <input type="text" id="regName" placeholder="NAMA PENUH" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
+                <input type="email" id="regEmail" placeholder="EMEL GMAIL / DELIMA" autocomplete="email" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
+                <p class="text-[11px] text-gray-500 font-semibold text-left">Guna emel yang sama untuk log masuk Google. No. IC tidak digunakan lagi.</p>
+                <input type="password" id="regPass" placeholder="CIPTA KATA LALUAN" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
+                <button type="button" onclick="doAction('signup')" class="w-full bg-slate-800 text-white py-4 rounded-2xl font-bold hover:bg-slate-900 transition-all shadow-lg">HANTAR PENDAFTARAN</button>
+            </div>
+        </div>
+        </div>
+
+
+        <!-- PAPAN PENDAHULU AWAM: sebelum log masuk -->
+        <section id="leaderboardAwam" class="glass-panel rounded-3xl shadow-2xl">
+            <div class="lb-kepala">
+                <h2>Papan Pendahulu <span class="emas">Bintang RPH</span></h2>
+                <p id="lbLabel">Keseluruhan • Sepanjang Tahun</p>
+            </div>
+            <div class="lb-tapis" id="lbTempohBaris">
+                <button type="button" class="lb-cip tempoh" data-tempoh="minggu" onclick="tetapLeaderboard(null,'minggu')">Minggu Ini</button>
+                <button type="button" class="lb-cip tempoh" data-tempoh="bulan" onclick="tetapLeaderboard(null,'bulan')">Bulan Ini</button>
+                <button type="button" class="lb-cip tempoh aktif" data-tempoh="tahun" onclick="tetapLeaderboard(null,'tahun')">Sepanjang Tahun</button>
+            </div>
+            <div class="lb-kumpulan-baris" id="lbKumpulanBaris">
+                <button type="button" class="lb-cip aktif" data-kumpulan="" onclick="tetapLeaderboard('',null)">Keseluruhan</button>
+            </div>
+            <div id="lbPodium"></div>
+            <div class="lb-senarai" id="lbSenarai">
+                <div class="lb-kosong">Memuatkan papan pendahulu…</div>
+            </div>
+        </section>
+
+
+        <!-- DASHBOARD SENARAI SEMAK HANTARAN RPH: sebelum log masuk -->
+        <section id="checklistAwam" class="glass-panel rounded-3xl shadow-2xl">
+            <div class="lb-kepala">
+                <h2>Senarai Semak <span class="emas">Hantaran RPH</span></h2>
+                <p id="ckLabel">Siapa sudah hantar dan belum hantar minggu ini</p>
+            </div>
+            <div class="ck-kawal">
+                <select id="ckKumpulan" class="ck-pilih" onchange="tetapChecklist(this.value)"></select>
+            </div>
+            <div class="ck-ringkasan">
+                <div class="ck-kad sudah"><div class="ck-nombor" id="ckSudah">–</div><div class="ck-label">Sudah Hantar</div></div>
+                <div class="ck-kad belum"><div class="ck-nombor" id="ckBelum">–</div><div class="ck-label">Belum Hantar</div></div>
+                <div class="ck-kad semak"><div class="ck-nombor" id="ckBelumSemak">–</div><div class="ck-label">Fail Belum Disemak</div></div>
+                <div class="ck-kad peratus"><div class="ck-nombor" id="ckPeratus">–</div><div class="ck-label">Peratus Siap</div></div>
+            </div>
+            <div class="ck-bar"><div class="ck-bar-isi" id="ckBarIsi" style="width:0%"></div></div>
+            <div class="ck-legenda">
+                <span><span class="ck-sel sudah">✓</span> Sudah disemak ketua</span>
+                <span><span class="ck-sel semak">!</span> Belum disemak ketua</span>
+                <span><span class="ck-sel belum">✕</span> Belum hantar</span>
+                <span><span class="ck-sel tiada">–</span> Tiada folder minggu</span>
+            </div>
+            <div class="ck-matrik-balut" id="ckSenarai">
+                <div class="lb-kosong">Memuatkan jadual matrik…</div>
+            </div>
+        </section>
+
+        <!-- NEW: GROUP SELECTION PANEL -->
+        <div id="groupSelectionPanel" class="tab-content glass-panel panel-kumpulan p-6 rounded-3xl shadow-2xl mt-6">
+            <div class="kepala-kumpulan">
+                <div class="medalion-kumpulan" aria-hidden="true"><span class="material-icons">groups</span></div>
+                <div>
+                    <h2>Pilih Kumpulan Anda</h2>
+                    <p>Pilih kumpulan untuk terus ke ruang kerja RPH anda.</p>
+                </div>
+            </div>
+            <div id="groupListContainer" class="senarai-kumpulan">
+                <!-- Buttons injected here -->
+            </div>
+        </div>
+
+        <div id="guruPanel" class="tab-content glass-panel p-6 rounded-3xl shadow-2xl mt-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 uppercase tracking-tight" id="welcomeGuru">Nama</h2>
+                    <p class="text-sm text-slate-500 mb-6 font-medium">Kumpulan: <span id="guruGroup" class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded"></span></p>
+                </div>
+                <div id="myStats" class="bg-gradient-to-br from-yellow-100 to-orange-100 p-3 rounded-2xl text-center border border-yellow-200 shadow-sm">
+                    <p class="text-[9px] font-black text-yellow-800 uppercase tracking-wide">Markah Terkumpul</p>
+                    <div class="flex items-center justify-center space-x-1 mt-1">
+                        <span class="material-icons text-yellow-600 text-sm">star</span>
+                        <span id="myWeeklyStars" class="font-black text-2xl text-yellow-900">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="leaderboardArea" class="mb-6 bg-gradient-to-r from-indigo-50 to-blue-50 p-4 rounded-2xl border border-indigo-100 hidden">
+                <h3 class="text-xs font-bold text-indigo-900 uppercase mb-2 flex items-center"><span class="material-icons text-sm mr-1">emoji_events</span> TOP 3 TERKUMPUL</h3>
+                <div id="leaderboardList" class="space-y-2"></div>
+            </div>
+
+            <div class="guru-susun">
+            <div class="guru-kiri">
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">1. Pilih Minggu</label>
+            <div id="weekList" class="grid grid-cols-2 gap-3 mb-6 mt-2 p-3 bg-slate-50/50 rounded-2xl border border-slate-200"></div>
+            
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">2. Muat Naik Fail</label>
+            <div class="relative mt-2 mb-4">
+                <input type="file" id="fileInp" multiple class="w-full p-4 border-2 border-dashed border-indigo-300 rounded-2xl bg-indigo-50/30 text-sm font-bold text-indigo-900 focus:bg-white transition-all">
+                <div class="absolute top-0 right-0 p-4 pointer-events-none">
+                    <span class="material-icons text-indigo-300">cloud_upload</span>
+                </div>
+            </div>
+            <input type="hidden" id="selectedWeek">
+            <button onclick="uploadRPH()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-4 rounded-2xl font-black shadow-lg hover:shadow-indigo-500/50 hover:scale-[1.02] transition-all">HANTAR FAIL</button>
+            </div>
+            <div class="guru-kanan">
+            <div class="kad-ai">
+                <div class="kad-ai-kepala">
+                    <div class="kad-ai-ikon"><span class="material-icons">auto_awesome</span></div>
+                    <div class="kad-ai-tajuk">
+                        <span class="kad-ai-lencana">PENJANA PINTAR</span>
+                        <h3>3. JANA RPH AI</h3>
+                        <p>Tiada RPH lagi? Jana RPH dengan AI, muat turun PDFnya, kemudian muat naik pada langkah 2.</p>
+                    </div>
+                </div>
+                <button onclick="bukaGeminiRPH()" class="kad-ai-utama">
+                    <span class="material-icons">rocket_launch</span> BUKA PENJANA RPH AI
+                </button>
+                <div id="statusLinkAI" class="kad-ai-status">Link semasa: Default Admin</div>
+                <div class="kad-ai-aksi">
+                    <button onclick="tetapkanLinkAISendiri()" class="kad-ai-kunci">
+                        <span class="material-icons">lock</span> LETAK &amp; KUNCI LINK SAYA
+                    </button>
+                    <button id="btnPadamLinkAI" onclick="padamLinkAISendiri()" class="kad-ai-padam hidden">
+                        <span class="material-icons">delete</span> PADAM LINK
+                    </button>
+                </div>
+                <div class="kad-ai-langkah">
+                    <div><b>1</b><span>Buka penjana AI</span></div>
+                    <div><b>2</b><span>Jana ikut subjek &amp; tajuk</span></div>
+                    <div><b>3</b><span>Muat turun PDF</span></div>
+                    <div><b>4</b><span>Muat naik &amp; HANTAR FAIL</span></div>
+                </div>
+            </div>
+            </div>
+            </div>
+
+            <div id="teacherFilesArea" class="mt-8 pt-6 border-t border-slate-200 hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center uppercase tracking-wide"><span class="material-icons text-indigo-500 mr-1">history</span> Sejarah Hantaran:</h3>
+                    <span id="lblTeacherWeek" class="bg-indigo-100 text-indigo-800 text-xs font-black px-3 py-1 rounded-full">-</span>
+                </div>
+                <div id="teacherFileList" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <div id="adminPanel" class="tab-content glass-panel p-6 rounded-3xl shadow-2xl mt-6">
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <h2 id="adminGroupName" class="text-xl font-black text-slate-800 uppercase">Nama Sekolah</h2>
+                <div class="flex gap-2">
+                    <button onclick="bukaGeminiRPH()" class="text-white p-2 px-4 rounded-xl flex items-center shadow-lg font-bold text-xs" style="background:linear-gradient(120deg,#6D28D9,#DB2777)"><span class="material-icons text-sm mr-1">auto_awesome</span> Jana RPH AI</button>
+                    <button onclick="doAction('createWeek')" class="bg-indigo-600 text-white p-2 px-4 rounded-xl flex items-center shadow-lg hover:bg-indigo-500 font-bold text-xs"><span class="material-icons text-sm mr-1">add</span> Minggu</button>
+                </div>
+            </div>
+            
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Senarai Folder</label>
+            <p class="text-[9px] text-gray-400 mb-2 italic">*Tip: Drag & Drop untuk susun, Klik Kanan untuk Rename/Delete</p>
+            <div id="adminWeekList" class="grid grid-cols-2 gap-3 bg-slate-50/50 p-4 rounded-2xl mb-6 mt-2 border border-slate-200 min-h-[100px]"></div>
+
+            <div id="submissionArea" class="hidden mt-6">
+                <h3 class="font-bold text-slate-800 border-b pb-2 mb-4 flex justify-between items-center">
+                    <span id="adminBreadcrumb" class="uppercase tracking-wide text-sm">Folder Guru</span>
+                    <span id="viewingWeek" class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-[10px] font-black"></span>
+                </h3>
+                <!-- FOLDER GRID CHANGED TO VERTICAL STACK -->
+                <div id="adminTeacherGrid" class="flex flex-col space-y-3"></div>
+                <!-- FILE LIST VIEW -->
+                <div id="adminTeacherFileView" class="hidden">
+                    <button onclick="backToTeacherGrid()" class="mb-4 bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-bold flex items-center transition-colors shadow"><span class="material-icons text-sm mr-1">arrow_back</span> KEMBALI</button>
+                    <div id="adminFilesContainer" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="masterPanel" class="tab-content glass-panel p-6 md:p-8 mt-6">
+            <h2 class="text-2xl font-black text-red-500 mb-6 flex items-center tracking-tighter"><span class="material-icons mr-2">admin_panel_settings</span> KAWALAN PUSAT</h2>
+            
+            <!-- LICENSE INFO BLOCK -->
+            <div class="mb-6 bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-xl border border-slate-600 shadow-lg" id="blokLesenMaster">
+                <h3 class="text-[10px] font-black text-green-400 uppercase tracking-widest mb-1">INFO LESEN APLIKASI</h3>
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-gray-400">Tarikh Mula: <span id="licStart" class="text-white font-mono">-</span></span>
+                    <span class="text-gray-400">Tarikh Tamat: <span id="licEnd" class="text-yellow-400 font-mono font-bold">-</span></span>
+                </div>
+                <p class="text-xs mt-2">Baki tempoh: <span id="licBaki">-</span></p>
+                <p class="text-[9px] text-gray-500 mt-2 italic">Maklumat lesen ini hanya dipaparkan kepada Master Admin sekolah. Guru biasa tidak nampak tarikh tamat lesen.</p>
+                <div class="mt-4 pt-4 border-t border-slate-700" id="blokEjasLesen">
+                    <label for="licEndInput" class="text-[10px] font-black uppercase tracking-widest">Ejas Tarikh Tamat Lesen</label>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <input type="date" id="licEndInput">
+                        <button type="button" onclick="simpanTarikhTamat()" class="btn-simpan-lesen">SIMPAN TARIKH</button>
+                    </div>
+                    <p class="text-[10px] text-gray-500 mt-1">Tarikh baharu berkuat kuasa serta-merta untuk semua pengguna selepas disimpan.</p>
+                </div>
+            </div>
+
+
+
+            <!-- TETAPAN SEKOLAH (komersial) -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokTetapanSekolah">
+                <h3 class="text-xs font-black text-cyan-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Tetapan Sekolah</h3>
+                <p class="text-[11px] text-slate-400 mb-4">Nama, kod, logo dan warna tema portal sekolah ini. Simpan untuk dipakai pada tajuk, bar atas dan banner semua pengguna.</p>
+                <div class="grid-tetapan-sekolah">
+                    <label>Nama Sekolah<input type="text" id="tetapanNamaSekolah" placeholder="Contoh: SK SUNGAI ULAR" oninput="pratontonTetapanSekolah()"></label>
+                    <label>Kod Sekolah<input type="text" id="tetapanKodSekolah" placeholder="Contoh: KBA5018" oninput="pratontonTetapanSekolah()"></label>
+                    <label>URL Logo Sekolah<input type="text" id="tetapanLogoSekolah" placeholder="https://... (kosongkan jika tiada)" oninput="pratontonTetapanSekolah()"></label>
+                    <label>Warna Tema<input type="color" id="tetapanWarnaSekolah" value="#1D4ED8" oninput="pratontonTetapanSekolah()"></label>
+                </div>
+                <div class="pratonton-sekolah" id="pratontonSekolah">
+                    <span class="pratonton-logo" id="pratontonLogoSekolah"><span class="material-icons">school</span></span>
+                    <div><strong id="pratontonNamaSekolah">eRPH SK SELAMA (K)</strong><small id="pratontonKodSekolah">Portal Pengurusan RPH Digital</small></div>
+                </div>
+                <button type="button" onclick="simpanTetapanSekolah()" class="btn-simpan-markah mt-4">SIMPAN TETAPAN SEKOLAH</button>
+            </div>
+
+            <!-- TUKAR KATA LALUAN MASTER ADMIN -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokTukarKodMaster">
+                <h3 class="text-xs font-black text-rose-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Tukar Kata Laluan Master Admin</h3>
+                <p class="text-[11px] text-slate-400 mb-4">Kata laluan Master Admin sekolah ini unik dan boleh ditukar sendiri di sini. Jika terlupa kemudian hari, hubungi pemilik sistem — pemilik boleh lihat dan reset kata laluan ini dari panel kawalan pemilik.</p>
+                <div class="grid-tetapan-sekolah">
+                    <label>Kata Laluan Semasa<input type="password" id="kodMasterSemasa" placeholder="Kata laluan Master semasa" autocomplete="current-password"></label>
+                    <label>Kata Laluan Baharu<input type="password" id="kodMasterBaharu" placeholder="Minimum 6 aksara" autocomplete="new-password"></label>
+                    <label>Sahkan Kata Laluan Baharu<input type="password" id="kodMasterSahkan" placeholder="Taip semula kata laluan baharu" autocomplete="new-password"></label>
+                </div>
+                <button type="button" onclick="tukarKodMasterSendiri()" class="btn-reset-markah mt-4">TUKAR KATA LALUAN MASTER</button>
+            </div>
+
+            <!-- PENGIRAAN MARKAH -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokMarkah">
+                <h3 class="text-xs font-black text-amber-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Pengiraan Markah (Point)</h3>
+                <p class="text-[11px] text-slate-400 mb-4">Aspek yang dinilai pada papan pendahulu dan markah terkumpul guru. Edit point setiap aspek, kemudian tekan SIMPAN TETAPAN MARKAH.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="senaraiAspekMarkah">
+                    <label class="aspek-markah"><span><b>1. Hantar RPH</b><small>Setiap fail RPH dihantar</small></span><input type="number" min="0" max="1000" step="1" id="markahHantar"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>2. Bintang Ketua</b><small>Setiap bintang penilaian ketua (1–5)</small></span><input type="number" min="0" max="1000" step="1" id="markahBintang"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>3. Refleksi Guru</b><small>Refleksi ditulis pada fail</small></span><input type="number" min="0" max="1000" step="1" id="markahRefleksi"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>4. Konsisten Mingguan</b><small>Bonus setiap minggu ada hantaran</small></span><input type="number" min="0" max="1000" step="1" id="markahKonsisten"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>5. Hantar Awal</b><small>Bonus hantar Isnin–Selasa</small></span><input type="number" min="0" max="1000" step="1" id="markahAwal"><em>point</em></label>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <button type="button" onclick="simpanTetapanMarkah()" class="btn-simpan-markah">SIMPAN TETAPAN MARKAH</button>
+                    <button type="button" onclick="resetSemuaMarkah()" class="btn-reset-markah">RESET SEMUA MARKAH</button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-3" id="statusResetMarkah">Reset menjadikan semua markah kosong kembali. Fail dan bintang asal tidak dipadam — hanya kiraan point bermula semula.</p>
+            </div>
+
+            <!-- SENARAI USER -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner">
+                <h3 class="text-xs font-black text-blue-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Senarai Pengguna (Emel)</h3>
+                <div id="masterUserList" class="space-y-2 h-64 overflow-auto custom-scrollbar">
+                    <p class="text-xs text-slate-500 animate-pulse">Memuatkan data pengguna...</p>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h3 class="text-xs font-black text-slate-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Kumpulan Berdaftar</h3>
+                <div id="masterGroupList" class="space-y-3">
+                    <p class="text-xs text-slate-500 animate-pulse">Memuatkan data dari pangkalan data...</p>
+                </div>
+            </div>
+            
+            <div class="mb-10">
+                 <h3 class="text-xs font-black text-yellow-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Global Leaderboard</h3>
+                 <div id="masterStatsList" class="space-y-2 bg-slate-800 p-4 rounded-xl h-48 overflow-auto border border-slate-700">
+                     <p class="text-xs text-slate-500 italic">Sila tunggu...</p>
+                 </div>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-inner">
+                <h3 id="masterFormTitle" class="text-sm font-bold text-green-400 mb-4 flex items-center uppercase tracking-wide"><span class="material-icons text-sm mr-1">add_circle</span> Daftar Kumpulan Baharu</h3>
+                <div class="space-y-4 text-black borang-kumpulan">
+                    <input type="hidden" id="mGMode" value="new">
+                    
+                    <div class="pemilih-emel">
+                        <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Pilih Emel Berdaftar Untuk Tagging</label>
+                        <div class="baris-pemilih mt-2">
+                            <div>
+                                <div class="dropdown-emel" id="mGDropdownEmel">
+                                    <button type="button" class="dropdown-emel-butang" onclick="toggleDropdownEmel(event)" aria-haspopup="listbox">
+                                        <span class="dropdown-emel-teks" id="mGPilihEmelTeks">Memuatkan senarai emel berdaftar…</span>
+                                        <span class="dropdown-emel-chevron">▾</span>
+                                    </button>
+                                    <div class="dropdown-emel-panel" id="mGPanelEmel" role="listbox"></div>
+                                    <input type="hidden" id="mGPilihEmel" value="">
+                                </div>
+                            </div>
+                            <div>
+                                <input type="text" id="mGCariEmel" placeholder="Cari nama / emel / kumpulan" oninput="binaDropdownEmel()">
+                            </div>
+                        </div>
+                        <p id="mGStatusEmel" class="text-xs mt-3">Pilih satu emel untuk lihat status taggingnya.</p>
+                        <div class="baris-tag mt-3">
+                            <button type="button" onclick="tambahEmelPilihan('admin')" class="btn-tag-admin">+ JADI ADMIN</button>
+                            <button type="button" onclick="tambahEmelPilihan('ahli')" class="btn-tag-ahli">+ JADI AHLI (GURU)</button>
+                        </div>
+                        <p id="mGRingkasanEmel" class="text-[11px] text-gray-500 font-semibold mt-2"></p>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Nama Kumpulan (Unik)</label>
+                        <input type="text" id="mGName" placeholder="Contoh: PENTADBIR" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
+                    </div>
+                    
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Emel Admin Kumpulan</label>
+                        <input type="text" id="mGAdmin" placeholder="emel admin, pisahkan dengan koma jika lebih seorang" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
+                    </div>
+                    
+                    <div class="medan-penuh">
+                        <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Senarai Emel Ahli (Guru)</label>
+                        <textarea id="mGMembers" placeholder="emel guru, pisahkan dengan koma" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl h-24 mt-1 bg-slate-100 focus:bg-white transition-all leading-relaxed font-mono text-xs"></textarea>
+                        <div id="mGAmaranEmel" class="hidden mt-2 p-3 rounded-xl border border-red-200 bg-red-50 text-left">
+                            <p id="mGAmaranEmelTeks" class="text-xs font-bold text-red-700 leading-relaxed"></p>
+                            <button type="button" onclick="buangEntriBukanEmel()" class="mt-2 bg-red-600 text-white text-xs font-black px-4 py-2 rounded-lg shadow hover:bg-red-500">BUANG ENTRI BUKAN EMEL</button>
+                        </div>
+                        <p class="text-[11px] text-gray-500 font-semibold mt-2">Emel sah sahaja. No. IC tidak lagi diterima kerana guru log masuk dengan akaun Google.</p>
+                    </div>
+
+                    <div class="baris-butang-kumpulan">
+                        <button id="btnSaveGroup" onclick="submitMasterGroup()" class="flex-1 bg-red-600 text-white py-4 rounded-xl font-black shadow-lg hover:bg-red-500 transition-colors">DAFTAR KUMPULAN</button>
+                        <button id="btnCancelEdit" onclick="resetMasterForm()" class="hidden bg-slate-500 text-white px-6 py-4 rounded-xl font-bold shadow-lg hover:bg-slate-400 transition-colors">BATAL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js?v=20261221-kod-master1"></script>
+
+    <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
+    <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">
+        DASHBOARD UTAMA
+    </button>
+    <div id="overlayDashboard" class="hidden" role="dialog" aria-label="Dashboard Utama">
+        <div class="kepala-overlay">
+            <h2>Dashboard Utama</h2>
+            <button id="btnTutupDashboard" type="button" onclick="tutupDashboardUtama()">✕ TUTUP</button>
+        </div>
+        <div id="ruangDashboard"></div>
+    </div>
+</body>
+</html>
