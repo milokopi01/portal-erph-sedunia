@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
     <script>const CONFIG = { // BARIS 5: URL SATU APPS SCRIPT (isi selepas deploy Code.gs) | 6: LINK AI | 7: WHATSAPP PEMILIK
-        API_URL: "https://script.google.com/macros/s/AKfycbxPB-PUROKMl0P7baPzCI27IVYD8Ut-EBRDzZut22N-xB3iPRjoxrS05QbdQM7FaN0lnA/exec", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
+        API_URL: "", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
         GEMINI_RPH_URL: "https://share.gemini.google/qBrBRenIQcKw",
         WHATSAPP_PEMILIK: "01110661077"
     };</script>
@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-link1">
+    <link rel="stylesheet" href="style.css?v=20261221-audit1">
 </head>
 <body class="tema-korporat">
 
@@ -62,6 +62,10 @@
                 <span class="jenama"><span class="nama" id="namaSekolahNav">eRPH</span><span class="sub">Portal Pengurusan RPH Digital</span></span>
             </div>
             <div class="flex items-center gap-1 md:gap-2">
+                <div id="identitiSesi" class="identiti-sesi hidden" role="status" aria-label="Sesi semasa">
+                    <span class="material-icons" aria-hidden="true">account_circle</span>
+                    <span class="identiti-teks"><b id="identitiNama"></b><small id="identitiPeranan"></small></span>
+                </div>
                 <button id="btnPopupLogin" onclick="bukaPopupLogMasuk()" class="butang-nav-login hidden" title="Log Masuk">
                     <span class="material-icons text-[16px] md:text-lg">login</span>
                     <span class="ml-1">Log Masuk</span>
@@ -89,7 +93,7 @@
     <main class="bekas-utama">
         <section class="hero">
             <span class="lencana"><span class="material-icons" style="font-size:15px">verified</span> Sistem Rasmi Sekolah</span>
-            <h1>Portal Pengurusan <span class="emas">RPH Digital</span></h1>
+            <h1 aria-label="Portal Pengurusan RPH Digital">Portal Pengurusan <span class="emas">RPH Digital</span></h1>
             <p id="ayatBannerSekolah">Penghantaran, semakan dan penilaian Rancangan Pengajaran Harian guru secara dalam talian — tersusun mengikut kumpulan dan minggu, boleh diakses dari komputer dan telefon.</p>
             <div class="aliran-kerja" aria-label="Aliran kerja portal">
                 <div class="langkah-aliran">
@@ -119,22 +123,19 @@
                 <span class="material-icons">close</span>
             </button>
             <div class="text-center mb-6">
+                <div id="logoPopupLogin" class="logo-popup-login" aria-hidden="true"><span class="material-icons">school</span></div>
                 <span class="lencana-login">Akses Guru &amp; Pentadbir</span>
                 <h1 id="tajukPopupLogin" class="text-3xl font-black text-slate-800 mb-1">SELAMAT DATANG</h1>
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portal Pengurusan RPH Digital</p>
+                <p id="namaSekolahPopup" class="nama-sekolah-popup">Portal Pengurusan RPH Digital</p>
             </div>
-            <div class="flex justify-around mb-8 border-b pb-2">
-                <button onclick="toggleAuth('login')" id="btnTabLogin" class="font-bold text-indigo-900 border-b-4 border-indigo-600 pb-2 transition-all">LOG MASUK</button>
-                <button onclick="toggleAuth('signup')" id="btnTabSignup" class="font-bold text-gray-400 pb-2 hover:text-indigo-500 transition-all">DAFTAR</button>
+            <div class="flex justify-around mb-6 border-b pb-2" role="tablist" aria-label="Log masuk atau daftar">
+                <button type="button" role="tab" aria-selected="true" onclick="toggleAuth('login')" id="btnTabLogin" class="tab-auth tab-aktif">LOG MASUK</button>
+                <button type="button" role="tab" aria-selected="false" onclick="toggleAuth('signup')" id="btnTabSignup" class="tab-auth">DAFTAR</button>
             </div>
-            
-            <!-- CLEANED LOGIN SECTION -->
-            <div id="divLogin">
-                <div class="text-center mb-6 px-4">
-                     <p class="text-gray-400 text-xs font-medium">Sila gunakan akaun Google (Delima).</p>
-                </div>
-                
-                <!-- GOOGLE SIGN-IN CONFIGURATION (PASTIKAN CLIENT ID ANDA BETUL) -->
+
+            <!-- Log masuk Google kekal nampak pada kedua-dua tab -->
+            <div id="blokGoogleLogin">
+                <p class="ayat-google-login">Log masuk pantas dengan akaun Google (DELIMa) anda.</p>
                 <div id="g_id_onload"
                      data-client_id="1069445355837-u97af72e6kh3olq6hd8tkpq6vboodn7n.apps.googleusercontent.com"
                      data-context="signin"
@@ -142,8 +143,7 @@
                      data-callback="handleCredentialResponse"
                      data-auto_prompt="false">
                 </div>
-                
-                <div class="flex justify-center my-6">
+                <div class="flex justify-center my-4">
                     <div class="g_id_signin"
                          data-type="standard"
                          data-shape="pill"
@@ -154,21 +154,64 @@
                          data-width="280">
                     </div>
                 </div>
-
-                <div class="kotak-delima">
-                    <p><b>Akaun DELIMa:</b> cukup log masuk Google di atas, akaun DELIMa anda sudah dikira aktif digunakan. Setiap kali anda hantar fail RPH, app turut ping akaun Google anda secara senyap supaya akaun kekal aktif.</p>
+                <div id="notaGoogleGagal" class="nota-google-gagal hidden" role="alert">
+                    Butang log masuk Google tidak dapat dimuatkan buat masa ini.
+                    Sila log masuk dengan emel dan kata laluan di bawah.
                 </div>
-                <button type="button" onclick="tutupPopupLogMasuk(true)" class="pautan-lihat-dahulu">Lihat papan pendahulu dahulu</button>
-                <button onclick="accessMaster()" class="w-full mt-4 text-[10px] text-gray-400 uppercase tracking-widest font-bold hover:text-indigo-500">Akses Master Admin</button>
+                <button type="button" onclick="popupGoogleGagal()" class="pautan-google-gagal">Log masuk Google tidak berfungsi?</button>
+                <div class="kotak-delima">
+                    <p><b>Akaun DELIMa:</b> log masuk dengan akaun Google DELIMa anda di sini membantu akaun anda kekal aktif digunakan. Jika butang Google bermasalah, log masuk dengan emel di bawah tetap boleh digunakan.</p>
+                </div>
             </div>
 
-            <div id="divSignup" class="hidden space-y-4">
-                <input type="text" id="regName" placeholder="NAMA PENUH" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
-                <input type="email" id="regEmail" placeholder="EMEL GMAIL / DELIMA" autocomplete="email" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
-                <p class="text-[11px] text-gray-500 font-semibold text-left">Guna emel yang sama untuk log masuk Google. No. IC tidak digunakan lagi.</p>
-                <input type="password" id="regPass" placeholder="CIPTA KATA LALUAN" class="w-full border-2 border-gray-100 p-4 rounded-xl bg-gray-50 focus:border-indigo-500 outline-none font-bold">
-                <button type="button" onclick="doAction('signup')" class="w-full bg-slate-800 text-white py-4 rounded-2xl font-bold hover:bg-slate-900 transition-all shadow-lg">HANTAR PENDAFTARAN</button>
+            <div id="divLogin">
+                <div class="pembahagi-login" aria-hidden="true"><span>atau log masuk dengan emel</span></div>
+                <div class="medan-auth">
+                    <label for="loginEmail">Emel guru</label>
+                    <input type="email" id="loginEmail" placeholder="nama@moe-dl.edu.my" autocomplete="email" inputmode="email">
+                </div>
+                <div class="medan-auth">
+                    <label for="loginPass">Kata laluan</label>
+                    <div class="balut-kata-laluan">
+                        <input type="password" id="loginPass" placeholder="Kata laluan anda" autocomplete="current-password">
+                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('loginPass', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
+                    </div>
+                </div>
+                <button type="button" onclick="doAction('login')" class="butang-auth-utama">LOG MASUK DENGAN EMEL</button>
+                <button type="button" onclick="lupaKataLaluan()" class="pautan-lupa-laluan">Lupa kata laluan?</button>
             </div>
+
+            <div id="divSignup" class="hidden">
+                <div class="pembahagi-login" aria-hidden="true"><span>atau daftar akaun baharu</span></div>
+                <div class="medan-auth">
+                    <label for="regName">Nama penuh</label>
+                    <input type="text" id="regName" placeholder="Nama penuh anda" autocomplete="name">
+                </div>
+                <div class="medan-auth">
+                    <label for="regEmail">Emel Gmail / DELIMa</label>
+                    <input type="email" id="regEmail" placeholder="nama@moe-dl.edu.my" autocomplete="email" inputmode="email">
+                    <p class="nota-medan-auth">Guna emel yang sama untuk log masuk Google. No. IC tidak digunakan lagi.</p>
+                </div>
+                <div class="medan-auth">
+                    <label for="regPass">Cipta kata laluan</label>
+                    <div class="balut-kata-laluan">
+                        <input type="password" id="regPass" placeholder="Sekurang-kurangnya 6 aksara" autocomplete="new-password">
+                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('regPass', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
+                    </div>
+                    <p class="nota-medan-auth">Peraturan: sekurang-kurangnya 6 aksara. Elakkan guna kata laluan emel anda.</p>
+                </div>
+                <div class="medan-auth">
+                    <label for="regPass2">Sahkan kata laluan</label>
+                    <div class="balut-kata-laluan">
+                        <input type="password" id="regPass2" placeholder="Taip semula kata laluan" autocomplete="new-password">
+                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('regPass2', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
+                    </div>
+                </div>
+                <button type="button" onclick="doAction('signup')" class="butang-auth-utama">HANTAR PENDAFTARAN</button>
+                <p class="nota-medan-auth" style="text-align:center;margin-top:10px">Selepas daftar, maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.</p>
+            </div>
+            <button type="button" onclick="tutupPopupLogMasuk(true)" class="pautan-lihat-dahulu">Lihat papan pendahulu dahulu</button>
+            <button type="button" onclick="accessMaster()" class="pautan-master-admin"><span class="material-icons" aria-hidden="true">lock</span> Akses Master Admin</button>
         </div>
         </div>
 
@@ -176,7 +219,7 @@
         <!-- PAPAN PENDAHULU AWAM: sebelum log masuk -->
         <section id="leaderboardAwam" class="glass-panel rounded-3xl shadow-2xl">
             <div class="lb-kepala">
-                <h2>Papan Pendahulu <span class="emas">Bintang RPH</span></h2>
+                <h2 aria-label="Papan Pendahulu Bintang RPH">Papan Pendahulu <span class="emas">Bintang RPH</span></h2>
                 <p id="lbLabel">Keseluruhan • Sepanjang Tahun</p>
             </div>
             <div class="lb-tapis" id="lbTempohBaris">
@@ -197,11 +240,14 @@
         <!-- DASHBOARD SENARAI SEMAK HANTARAN RPH: sebelum log masuk -->
         <section id="checklistAwam" class="glass-panel rounded-3xl shadow-2xl">
             <div class="lb-kepala">
-                <h2>Senarai Semak <span class="emas">Hantaran RPH</span></h2>
+                <h2 aria-label="Senarai Semak Hantaran RPH">Senarai Semak <span class="emas">Hantaran RPH</span></h2>
                 <p id="ckLabel">Siapa sudah hantar dan belum hantar minggu ini</p>
             </div>
             <div class="ck-kawal">
-                <select id="ckKumpulan" class="ck-pilih" onchange="tetapChecklist(this.value)"></select>
+                <label for="ckKumpulan" class="label-ck-kumpulan">Kumpulan</label>
+                <select id="ckKumpulan" class="ck-pilih" onchange="tetapChecklist(this.value)">
+                    <option value="">Memuatkan kumpulan…</option>
+                </select>
             </div>
             <div class="ck-ringkasan">
                 <div class="ck-kad sudah"><div class="ck-nombor" id="ckSudah">–</div><div class="ck-label">Sudah Hantar</div></div>
@@ -341,6 +387,15 @@
 
         <div id="masterPanel" class="tab-content glass-panel p-6 md:p-8 mt-6">
             <h2 class="text-2xl font-black text-red-500 mb-6 flex items-center tracking-tighter"><span class="material-icons mr-2">admin_panel_settings</span> KAWALAN PUSAT</h2>
+            <div id="panduanMulaMaster" class="panduan-mula-master hidden">
+                <h3><span class="material-icons" aria-hidden="true">rocket_launch</span> Portal baharu — langkah mula</h3>
+                <ol>
+                    <li><b>Daftar kumpulan pertama</b> dalam borang Daftar Kumpulan Baharu di bawah (nama kumpulan, emel admin kumpulan dan emel ahli guru).</li>
+                    <li><b>Folder minggu dicipta automatik</b> — MAKLUMAT UTAMA dan MINGGU 1 hingga MINGGU 44 tersedia sebaik sahaja kumpulan didaftarkan, tiada cipta manual.</li>
+                    <li><b>Maklumkan guru</b> pautan portal sekolah ini supaya mereka daftar dan log masuk; semak emel mereka sudah ditag ke kumpulan yang betul.</li>
+                </ol>
+                <button type="button" class="butang-panduan-mula" onclick="pergiBorangKumpulan()">DAFTAR KUMPULAN PERTAMA</button>
+            </div>
             
             <!-- LICENSE INFO BLOCK -->
             <div class="mb-6 bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-xl border border-slate-600 shadow-lg" id="blokLesenMaster">
@@ -488,6 +543,15 @@
                 </div>
             </div>
         </div>
+        <footer class="kaki-portal">
+            <p class="kaki-nama"><b id="kakiNamaSekolah">eRPH</b> — Portal Pengurusan RPH Digital</p>
+            <nav class="kaki-pautan" aria-label="Bantuan dan maklumat">
+                <button type="button" onclick="bantuanPortal()">Bantuan</button>
+                <button type="button" onclick="privasiPortal()">Privasi</button>
+                <button type="button" onclick="hubungiPentadbir()">Hubungi Pentadbir Sekolah</button>
+            </nav>
+            <p class="kaki-nota">Untuk urusan akaun, kumpulan dan kata laluan, hubungi pentadbir sekolah anda.</p>
+        </footer>
     </main>
 
 
@@ -549,7 +613,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-link1"></script>
+    <script src="app.js?v=20261221-audit1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

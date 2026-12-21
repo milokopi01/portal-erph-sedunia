@@ -151,7 +151,7 @@ function semakLesen_(data) {
       sumberDatabase: "",
       tarikhTamat: "",
       bakiHari: null,
-      mesej: "Kod sekolah " + kod + " tidak didaftarkan dalam sistem lesen. Sila hubungi pentadbir sistem."
+      mesej: "Kod sekolah tidak dijumpai. Semak semula kod pada pautan sekolah anda."
     };
   }
 
@@ -1328,7 +1328,7 @@ function registerUserToDrive(data) {
       return { status: "error", message: "Sila lengkapkan nama penuh dan kata laluan." };
     }
     if (!emelSah_(inputEmail)) {
-      return { status: "error", message: "Sila masukkan emel yang sah (Gmail/Delima). No. IC tidak digunakan lagi." };
+      return { status: "error", message: "Sila masukkan emel yang sah (Gmail/DELIMa). No. IC tidak digunakan lagi." };
     }
     for (let i = 1; i < allData.length; i++) {
       let sheetEmail = allData[i][2] ? allData[i][2].toString().trim().toLowerCase() : "";
@@ -1444,6 +1444,53 @@ function backendUpload(obj) {
   } catch(e) { return "Ralat Upload: " + e.toString(); }
 }
 
+// Cipta folder MAKLUMAT UTAMA + MINGGU 1..44 yang belum wujud untuk
+// satu kumpulan (subfolder folder kumpulan) dan rekod dalam tab
+// Folders. Pulangkan bilangan folder baharu dicipta.
+function ciptaFolderMingguKumpulan_(groupName, folderKumpulan) {
+  const sedia = {};
+  const baris = bacaTab_(SHEET_NAME_FOLDERS, 4);
+  for (let i = 1; i < baris.length; i++) {
+    if (baris[i][3] === groupName) sedia[normalNamaMinggu_(baris[i][0])] = true;
+  }
+  const namaSemua = ["MAKLUMAT UTAMA"];
+  for (let n = 1; n <= 44; n++) namaSemua.push("MINGGU " + n);
+  const folderSheet = getSheetSafe(SHEET_NAME_FOLDERS,
+    ["Week", "ID", "Date", "GroupName"]);
+  const barisBaharu = [];
+  namaSemua.forEach(function (nama) {
+    if (sedia[nama]) return;
+    const f = folderKumpulan.createFolder(nama);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    barisBaharu.push([nama, f.getId(), new Date(), groupName]);
+  });
+  if (barisBaharu.length) {
+    folderSheet.getRange(folderSheet.getLastRow() + 1, 1,
+      barisBaharu.length, 4).setValues(barisBaharu);
+  }
+  return barisBaharu.length;
+}
+function backendCiptaSemuaFolderMinggu(groupName) {
+  try {
+    const groups = bacaTab_(SHEET_NAME_GROUPS, 4);
+    let folderId = "";
+    for (let i = 1; i < groups.length; i++) {
+      if (groups[i][0] === groupName) { folderId = groups[i][2]; break; }
+    }
+    if (!folderId) return { status: "error", message: "Kumpulan tidak dijumpai." };
+    const bilangan = ciptaFolderMingguKumpulan_(groupName,
+      DriveApp.getFolderById(folderId));
+    return { status: "success", dicipta: bilangan,
+      message: bilangan
+        ? bilangan + " folder minggu berjaya dicipta untuk kumpulan " + groupName +
+          " (MAKLUMAT UTAMA dan MINGGU 1 hingga MINGGU 44)."
+        : "Semua folder minggu kumpulan " + groupName + " sudah wujud." };
+  } catch (e) {
+    return { status: "error",
+      message: "Folder minggu tidak dapat dicipta. Cuba semula sebentar lagi." };
+  }
+}
+
 function saveGroup(groupName, adminEmail, memberEmailsStr) {
   try {
     const semak = sahkanSenaraiKumpulan_(adminEmail, memberEmailsStr);
@@ -1454,8 +1501,15 @@ function saveGroup(groupName, adminEmail, memberEmailsStr) {
 
     let groupSheet = getSheetSafe(SHEET_NAME_GROUPS, ["Nama Kumpulan", "Admin Emel", "Folder ID", "Ahli"]);
     groupSheet.appendRow([groupName, semak.admin, groupFolder.getId(), semak.ahli]);
-    
-    return { status: "success", message: "Kumpulan berjaya didaftarkan!" };
+    // Folder minggu automatik: MAKLUMAT UTAMA + MINGGU 1..44.
+    let bilanganFolder = 0;
+    try { bilanganFolder = ciptaFolderMingguKumpulan_(groupName, groupFolder); }
+    catch (eFolder) { bilanganFolder = 0; }
+
+    return { status: "success", folderDicipta: bilanganFolder,
+      message: "Kumpulan berjaya didaftarkan!" + (bilanganFolder
+        ? " Folder MAKLUMAT UTAMA dan MINGGU 1 hingga MINGGU 44 dicipta automatik."
+        : " Folder minggu boleh dicipta dari panel kumpulan.") };
   } catch (e) { return { status: "error", message: "Ralat Kumpulan: " + e.toString() }; }
 }
 
@@ -2747,7 +2801,7 @@ function doGet() {
 const TINDAKAN_PEMILIK = ["senaraiSekolah", "daftarSekolah", "kemasKiniSekolah",
   "lanjutLesen", "sekatSekolah", "nyahsekatSekolah", "padamSekolah",
   "rekodAudit", "lihatDatabase", "resetKodMaster"];
-const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "upload",
+const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "ciptaSemuaFolderMinggu", "upload",
   "saveGroup", "getAdminSubmissionsData", "getTeacherFiles", "rateStar",
   "saveComment", "getLeaderboard", "getGlobalStats", "getAllGroups",
   "updateGroup", "deleteGroup", "getAllUsers", "resetUserPassword",
@@ -2759,7 +2813,7 @@ const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "upload",
   "getMarkahTetapan", "setMarkahTetapan", "resetMarkah",
   "getTetapanSekolah", "simpanTetapanSekolah", "sahkanKodMaster",
   "tukarKodMaster"];
-const TINDAKAN_TULIS_SEKOLAH = ["signup", "createWeek", "saveGroup",
+const TINDAKAN_TULIS_SEKOLAH = ["signup", "createWeek", "ciptaSemuaFolderMinggu", "saveGroup",
   "updateGroup", "deleteGroup", "resetUserPassword", "changePassword",
   "deleteUser", "reorderWeeks", "renameWeek", "deleteWeek", "deleteFile",
   "rateStar", "saveComment", "upload", "saveReflection", "updatePDF",
@@ -2845,6 +2899,7 @@ function hantarTindakanSekolah_(action, data) {
     case "signup": return registerUserToDrive(data);
     case "getWeeks": return getAvailableWeeks(data.group, data.role, data.userName);
     case "createWeek": return backendCreateFolder(data.weekName, data.group);
+    case "ciptaSemuaFolderMinggu": return backendCiptaSemuaFolderMinggu(data.group);
     case "upload": return backendUpload(data);
     case "saveGroup": return saveGroup(data.groupName, data.adminEmail, data.memberEmailsStr);
     case "getAdminSubmissionsData": return getAdminSubmissionsData(data.group, data.week);

@@ -139,7 +139,62 @@
                 document.documentElement.style.setProperty('--warna-sekolah', warna);
             }
             window.ERPH_BRANDING = { namaSekolah: nama, kodSekolah: kod, logoUrl: logo, warnaTema: warna };
+            const logoPopup = document.getElementById('logoPopupLogin');
+            if (logoPopup && logo) logoPopup.innerHTML =
+                '<img src="' + logo.replace(/"/g, '&quot;') + '" alt="Logo sekolah">';
+            const namaPopup = document.getElementById('namaSekolahPopup');
+            if (namaPopup && nama) namaPopup.textContent = nama;
+            const kakiNama = document.getElementById('kakiNamaSekolah');
+            if (kakiNama && nama) kakiNama.textContent = 'eRPH ' + nama;
+            // Simpan branding terakhir dalam peranti supaya paparan
+            // pertama terus ada nama/logo/warna sekolah semasa memuat.
+            try {
+                if (KOD_SEKOLAH_URL && nama) localStorage.setItem(
+                    'erph_branding_' + KOD_SEKOLAH_URL,
+                    JSON.stringify(window.ERPH_BRANDING));
+            } catch (e) {}
+            if (typeof paparIdentitiSesi === 'function') paparIdentitiSesi();
         }
+        function pakaiBrandingCache() {
+            try {
+                if (!KOD_SEKOLAH_URL) return;
+                const simpan = JSON.parse(localStorage.getItem(
+                    'erph_branding_' + KOD_SEKOLAH_URL) || 'null');
+                if (simpan && simpan.namaSekolah) pakaiBrandingSekolah(simpan);
+            } catch (e) {}
+        }
+        window.pakaiBrandingCache = pakaiBrandingCache;
+        // 4) Identiti sesi jelas pada bar atas: sesi kekal selepas
+        // refresh (kehendak asal), tetapi nampak siapa yang log masuk
+        // supaya tidak tertinggal terbuka pada komputer berkongsi.
+        function paparIdentitiSesi() {
+            const kotak = document.getElementById('identitiSesi');
+            if (!kotak) return;
+            const namaEl = document.getElementById('identitiNama');
+            const perananEl = document.getElementById('identitiPeranan');
+            const namaSekolah = (window.ERPH_BRANDING && window.ERPH_BRANDING.namaSekolah) || '';
+            let nama = '', peranan = '';
+            try {
+                if (window.masterCodeSession ||
+                    localStorage.getItem('erph_master_session')) {
+                    nama = 'Master Admin';
+                    peranan = namaSekolah || 'Kawalan Pusat';
+                } else if (typeof user !== 'undefined' && user && user.email) {
+                    nama = user.name || user.email;
+                    peranan = (user.activeRole === 'ADMIN_KUMPULAN' ? 'Admin Kumpulan' : 'Guru') +
+                        (user.activeGroup ? ' • ' + user.activeGroup : '') +
+                        (namaSekolah ? ' • ' + namaSekolah : '');
+                }
+            } catch (e) {}
+            if (!nama) { kotak.classList.add('hidden'); return; }
+            if (namaEl) namaEl.textContent = nama;
+            if (perananEl) perananEl.textContent = peranan;
+            kotak.title = 'Sesi masih log masuk sebagai ' + nama +
+                (peranan ? ' (' + peranan + ')' : '') +
+                '. Tekan Keluar untuk tamatkan sesi.';
+            kotak.classList.remove('hidden');
+        }
+        window.paparIdentitiSesi = paparIdentitiSesi;
 
         // ---------- MUAT NAIK LOGO SEKOLAH ----------
         // Logo dimuat naik dikecilkan/mampat dalam pelayar (maks sisi
@@ -264,16 +319,21 @@
         }
         // Pautan tanpa kod sekolah: tiada database mana-mana sekolah
         // dimuat. Pengguna masukkan kod sekolah rasmi mereka.
-        function paparSkrinKodSekolah() {
+        function paparSkrinKodSekolah(tajukKhas, mesejKhas) {
             lesenKomersialAktif = false;
             const lama = document.getElementById('lesenTamatOverlay');
             if (lama) lama.remove();
+            // Hentikan loading papan pendahulu/matrik di belakang skrin ini.
+            ['lbSenarai', 'ckSenarai'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '<div class="lb-kosong">Sila masukkan kod sekolah yang betul dahulu.</div>';
+            });
             const overlay = document.createElement('div');
             overlay.id = 'lesenTamatOverlay';
-            overlay.innerHTML = '<div class="kad">'
-                + '<h1>eRPH</h1>'
-                + '<p>Sila buka pautan rasmi sekolah anda, atau masukkan '
-                + 'kod sekolah anda di bawah.</p>'
+            overlay.innerHTML = '<div class="kad kad-kod-sekolah">'
+                + '<h1>' + (tajukKhas || 'eRPH') + '</h1>'
+                + '<p>' + (mesejKhas ||
+                    'Sila buka pautan rasmi sekolah anda, atau masukkan kod sekolah anda di bawah.') + '</p>'
                 + '<input id="inputKodSekolah" type="text" autocomplete="off" '
                 + 'placeholder="Masukkan kod sekolah anda" '
                 + 'style="width:100%;margin-top:16px;padding:14px;border-radius:14px;'
@@ -297,8 +357,8 @@
         }
         function bukaPortalSekolah() {
             const input = document.getElementById('inputKodSekolah');
-            const kod = String((input && input.value) || '').trim().toUpperCase()
-                .replace(/[^A-Z0-9]/g, '');
+            const kod = String((input && input.value) || '').trim()
+                .replace(/[^A-Za-z0-9-]/g, '');
             if (!kod) {
                 Swal.fire('Kod Sekolah', 'Sila masukkan kod sekolah anda dahulu.', 'warning');
                 return;
@@ -322,6 +382,7 @@
                 paparSkrinKodSekolah();
                 return false;
             }
+            pakaiBrandingCache();
             const urlLesen = String(CONFIG.API_URL || '').trim();
             if (!urlLesen) {
                 paparLesenKomersialTamat('SETUP BELUM LENGKAP',
@@ -345,17 +406,31 @@
                     pakaiBrandingSekolah(res);
                     return true;
                 }
+                if (res && (res.status === 'tidak_wujud' || res.status === 'error')) {
+                    paparSkrinKodSekolah('Kod Sekolah Tidak Dijumpai',
+                        'Kod atau nama link <b>' + lbEscAwal(KOD_SEKOLAH_URL) + '</b> tidak ' +
+                        'dijumpai dalam sistem. Semak semula ejaan kod pada pautan sekolah ' +
+                        'anda, atau masukkan kod sekolah yang betul di bawah.');
+                    return false;
+                }
                 paparLesenKomersialTamat('LESEN TAMAT',
                     (res && res.mesej) ||
                     ('Lesen portal eRPH sekolah <b>' + KOD_SEKOLAH_URL +
                      '</b> telah tamat atau disekat. Sila hubungi pemilik sistem untuk pembaharuan.'));
                 return false;
             } catch (e) {
-                paparLesenKomersialTamat('LESEN TIDAK DAPAT DISEMAK',
-                    'Pelayan tidak dapat dihubungi buat masa ini. ' +
-                    'Sila cuba semula atau hubungi pemilik sistem.');
+                paparSkrinKodSekolah('Sambungan Terganggu',
+                    'Portal tidak dapat dihubungi buat masa ini. Semak sambungan ' +
+                    'internet anda, kemudian masukkan kod sekolah anda untuk cuba lagi.');
+                const inputKod = document.getElementById('inputKodSekolah');
+                if (inputKod) inputKod.value = KOD_SEKOLAH_URL;
                 return false;
             }
+        }
+        function lbEscAwal(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
         }
         window.initKomersial = initKomersial;
         // Tarikh tamat + baki hari hanya dalam panel Master Admin
@@ -494,7 +569,7 @@
                         'Log masuk Google terakhir yang direkod app ini ialah <b>' +
                         (masa ? hari + ' hari lalu' : 'belum direkod') + '</b>.<br><br>' +
                         'Cukup log masuk akaun DELIMa anda secara berkala supaya akaun kekal aktif. ' +
-                        'Setiap hantaran fail RPH juga ping akaun Google anda secara senyap.</div>',
+                        'Log masuk di portal ini dengan akaun DELIMa anda juga membantu akaun kekal aktif.</div>',
                     showCancelButton: true,
                     confirmButtonText: 'FAHAM',
                     cancelButtonText: 'NANTI'
@@ -518,6 +593,7 @@
                 groups: res.groups || []
             };
             simpanSesiPengguna();
+            paparIdentitiSesi();
             tutupPopupLogMasuk(false);
             document.getElementById('logoutBtn').classList.remove('hidden');
             document.getElementById('changePassBtn').classList.remove('hidden');
@@ -532,6 +608,7 @@
             const overlay = document.getElementById('lesenTamatOverlay');
             if (overlay) overlay.remove();
             tutupPopupLogMasuk(false);
+            paparIdentitiSesi();
             document.getElementById('masterPanel').classList.add('active-tab');
             document.getElementById('logoutBtn').classList.remove('hidden');
             if (typeof muatTetapanSekolah === 'function') muatTetapanSekolah();
@@ -558,16 +635,34 @@
             return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
                 ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
+        const LB_LABEL_TEMPOH = { minggu: 'Minggu Ini', bulan: 'Bulan Ini', tahun: 'Sepanjang Tahun' };
+        function kemasLabelLeaderboard(jumlah) {
+            const label = document.getElementById('lbLabel');
+            if (!label) return;
+            label.innerText = (lbKumpulan || 'Keseluruhan') + ' • ' +
+                (LB_LABEL_TEMPOH[lbTempoh] || 'Sepanjang Tahun') +
+                (jumlah != null ? ' • ' + jumlah + ' pengguna' : ' • memuatkan…');
+            document.querySelectorAll('#lbTempohBaris .lb-cip').forEach(b => {
+                const aktif = b.dataset.tempoh === lbTempoh;
+                b.classList.toggle('aktif', aktif);
+                b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+            });
+            document.querySelectorAll('#lbKumpulanBaris .lb-cip').forEach(b => {
+                const aktif = (b.dataset.kumpulan || '') === lbKumpulan;
+                b.classList.toggle('aktif', aktif);
+                b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+            });
+        }
         function tetapLeaderboard(kumpulan, tempoh) {
             if (kumpulan !== null) lbKumpulan = kumpulan;
             if (tempoh !== null) lbTempoh = tempoh;
+            kemasLabelLeaderboard(null);
             muatLeaderboardAwam();
         }
         async function muatLeaderboardAwam() {
             const senaraiEl = document.getElementById('lbSenarai');
             if (!senaraiEl) return;
-            document.querySelectorAll('#lbTempohBaris .lb-cip').forEach(b =>
-                b.classList.toggle('aktif', b.dataset.tempoh === lbTempoh));
+            kemasLabelLeaderboard(null);
             const res = await runAPI('getPublicLeaderboard', { group: lbKumpulan, tempoh: lbTempoh });
             if (!res || res.status !== 'success') {
                 senaraiEl.innerHTML = '<div class="lb-kosong">Papan pendahulu belum dapat dimuatkan. Sila cuba sebentar lagi.</div>';
@@ -575,13 +670,15 @@
             }
             const barisK = document.getElementById('lbKumpulanBaris');
             barisK.innerHTML = '<button type="button" class="lb-cip' + (lbKumpulan === '' ? ' aktif' : '')
+                + '" data-kumpulan="" aria-pressed="' + (lbKumpulan === '' ? 'true' : 'false')
                 + '" onclick="tetapLeaderboard(\'\',null)">Keseluruhan</button>'
                 + (res.groups || []).map(k =>
                     '<button type="button" class="lb-cip' + (lbKumpulan === k ? ' aktif' : '')
-                    + '" onclick="tetapLeaderboard(this.dataset.k,null)" data-k="' + lbEsc(k) + '">'
+                    + '" onclick="tetapLeaderboard(this.dataset.k,null)" data-k="' + lbEsc(k)
+                    + '" data-kumpulan="' + lbEsc(k) + '" aria-pressed="'
+                    + (lbKumpulan === k ? 'true' : 'false') + '">'
                     + lbEsc(k) + '</button>').join('');
-            document.getElementById('lbLabel').innerText =
-                (lbKumpulan || 'Keseluruhan') + ' • ' + res.label + ' • ' + res.data.length + ' pengguna';
+            kemasLabelLeaderboard(res.data.length);
 
             const podium = res.data.slice(0, 3);
             const susunPodium = [podium[1], podium[0], podium[2]].filter(Boolean);
@@ -610,7 +707,12 @@
                     + ' • ' + p.rated + ' RPH dinilai</span></span>'
                     + '<span class="lb-bintang">' + p.total + ' ★<small>BINTANG</small></span></div>'
                 ).join('')
-                : '<div class="lb-kosong">Tiada pengguna dalam tapisan ini lagi.</div>';
+                : ((res.groups || []).length === 0
+                    ? '<div class="lb-kosong kosong-mesra"><b>Portal ini baru disediakan.</b><br>' +
+                      'Papan pendahulu akan terisi selepas pentadbir sekolah mendaftarkan ' +
+                      'kumpulan dan guru mula menghantar RPH. Jika anda guru sekolah ini, ' +
+                      'sila daftar akaun dan hubungi pentadbir sekolah untuk dimasukkan ke kumpulan.</div>'
+                    : '<div class="lb-kosong">Tiada pengguna dalam tapisan ini lagi.</div>');
         }
 
         // --- MATRIK HANTARAN RPH: MINGGU 1 hingga minggu terkini ---
@@ -636,7 +738,23 @@
                 return;
             }
             ckKumpulan = res.group;
-            document.getElementById('ckKumpulan').innerHTML = (res.groups || []).map(k =>
+            const pilihCk = document.getElementById('ckKumpulan');
+            if (!(res.groups || []).length) {
+                pilihCk.innerHTML = '<option value="">Belum ada kumpulan</option>';
+                pilihCk.disabled = true;
+                document.getElementById('ckLabel').innerText = 'Portal baru disediakan • belum ada kumpulan';
+                ['ckSudah', 'ckBelum', 'ckBelumSemak'].forEach(id =>
+                    document.getElementById(id).innerText = '0');
+                document.getElementById('ckPeratus').innerText = '0%';
+                document.getElementById('ckBarIsi').style.width = '0%';
+                senaraiEl.innerHTML = '<div class="lb-kosong kosong-mesra"><b>Portal ini baru disediakan.</b><br>' +
+                    'Jadual semakan hantaran akan muncul selepas pentadbir sekolah ' +
+                    'mendaftarkan kumpulan dan ahli guru. Hubungi pentadbir sekolah ' +
+                    'jika kumpulan anda belum disenaraikan.</div>';
+                return;
+            }
+            pilihCk.disabled = false;
+            pilihCk.innerHTML = (res.groups || []).map(k =>
                 '<option value="' + lbEsc(k) + '"' + (k === res.group ? ' selected' : '') + '>' + lbEsc(k) + '</option>').join('');
             document.getElementById('ckLabel').innerText = res.maxWeek
                 ? res.group + ' • MINGGU 1 hingga MINGGU ' + res.maxWeek + ' (terkini) • ' + res.totalMembers + ' ahli'
@@ -647,8 +765,13 @@
             document.getElementById('ckBelumSemak').innerText = res.pendingReviewFiles || 0;
             document.getElementById('ckBarIsi').style.width = res.percent + '%';
             if (!res.maxWeek) {
-                senaraiEl.innerHTML = '<div class="lb-kosong">Ketua kumpulan belum cipta folder minggu. '
-                    + 'Sila cipta folder <b>MINGGU 1</b> dahulu supaya matrik dapat dipaparkan.</div>';
+                const sesiMaster = !!localStorage.getItem('erph_master_session');
+                senaraiEl.innerHTML = '<div class="lb-kosong kosong-mesra"><b>Folder minggu belum tersedia untuk kumpulan ini.</b><br>' +
+                    (sesiMaster
+                        ? 'Kumpulan baharu kini dapat folder MAKLUMAT UTAMA dan MINGGU 1–44 secara automatik. ' +
+                          'Untuk kumpulan lama ini, buka panel kumpulan dan tekan butang cipta semua folder minggu.'
+                        : 'Pentadbir sekolah sedang menyediakan folder minggu. Sila semak semula kemudian ' +
+                          'atau hubungi pentadbir sekolah anda.') + '</div>';
                 return;
             }
             if (!res.data.length) {
@@ -672,6 +795,51 @@
                 + '<tbody>' + baris + '</tbody><tfoot>' + kaki + '</tfoot></table>';
         }
 
+
+        function bantuanPortal() {
+            Swal.fire({
+                icon: 'info', title: 'Bantuan Portal',
+                html: '<div style="text-align:left;line-height:1.7">' +
+                    '<b>Log masuk:</b> guna butang Google (DELIMa) atau emel + kata laluan.<br>' +
+                    '<b>Belum ada akaun:</b> tekan tab DAFTAR, kemudian maklumkan pentadbir ' +
+                    'sekolah supaya emel anda dimasukkan ke kumpulan.<br>' +
+                    '<b>Hantar RPH:</b> pilih kumpulan, pilih minggu, muat naik fail dan tekan HANTAR FAIL.<br>' +
+                    '<b>Lupa kata laluan:</b> pentadbir sekolah boleh reset kata laluan anda.</div>',
+                confirmButtonText: 'FAHAM'
+            });
+        }
+        function privasiPortal() {
+            Swal.fire({
+                icon: 'info', title: 'Privasi',
+                html: '<div style="text-align:left;line-height:1.7">' +
+                    'Portal ini menyimpan nama, emel, kumpulan, fail RPH, bintang dan ulasan ' +
+                    'semakan untuk tujuan pengurusan RPH sekolah anda sahaja. Data sekolah ' +
+                    'anda berasingan daripada sekolah lain dan hanya digunakan untuk ' +
+                    'penyelenggaraan serta sokongan teknikal sistem. Untuk sebarang pertanyaan ' +
+                    'data, hubungi pentadbir sekolah anda.</div>',
+                confirmButtonText: 'FAHAM'
+            });
+        }
+        function hubungiPentadbir() {
+            const wa = String(CONFIG.WHATSAPP_PEMILIK || '').replace(/[^0-9]/g, '');
+            Swal.fire({
+                icon: 'info', title: 'Hubungi Pentadbir Sekolah',
+                html: '<div style="text-align:left;line-height:1.7">' +
+                    'Untuk urusan akaun, kumpulan, folder minggu dan reset kata laluan, ' +
+                    'hubungi <b>pentadbir sekolah</b> anda dahulu. Jika masalah teknikal ' +
+                    'portal berlarutan, anda boleh hubungi sokongan sistem melalui WhatsApp.</div>',
+                showCancelButton: true,
+                confirmButtonText: 'WHATSAPP SOKONGAN',
+                cancelButtonText: 'TUTUP'
+            }).then(function (hasil) {
+                if (hasil.isConfirmed && wa) window.open('https://wa.me/6' + wa + '?text=' +
+                    encodeURIComponent('Salam, saya perlukan bantuan portal eRPH sekolah ' +
+                    KOD_SEKOLAH_URL + '.'), '_blank', 'noopener');
+            });
+        }
+        window.bantuanPortal = bantuanPortal;
+        window.privasiPortal = privasiPortal;
+        window.hubungiPentadbir = hubungiPentadbir;
 
         // --- DASHBOARD UTAMA dari mana-mana paparan ---
         // Seksyen papan pendahulu + matrik dipindah masuk overlay semasa
@@ -735,6 +903,7 @@
             const login = document.getElementById('loginSection');
             if (login) new MutationObserver(kemasKiniHadapan)
                 .observe(login, { attributes: true, attributeFilter: ['style'] });
+            semakButangGoogle();
             if (!localStorage.getItem('erph_session') && !localStorage.getItem('erph_master_session')) {
                 muatLeaderboardAwam();
                 muatChecklistAwam();
@@ -793,6 +962,7 @@
                     if (!s.email) s.email = s.ic; delete s.ic;
                     user = s;
                     document.addEventListener("DOMContentLoaded", () => {
+                        paparIdentitiSesi();
                         tutupPopupLogMasuk(false);
                         document.getElementById('logoutBtn').classList.remove('hidden');
                         document.getElementById('changePassBtn').classList.remove('hidden');
@@ -814,23 +984,35 @@
             document.getElementById('loadText').innerText = txt;
         }
 
-        function googleLoginMsg() {
-            const currentOrigin = window.location.origin;
+        function popupGoogleGagal() {
+            toggleAuth('login');
             Swal.fire({
-                title: 'Masalah Login Google?',
-                html: '<div class="text-left text-xs space-y-2"><p><b>PENTING:</b> Jika anda nampak Error 400, anda perlu:</p>' +
-                      '<ol class="list-decimal ml-4">' +
-                      '<li>Buka Google Cloud Console > Credentials.</li>' +
-                      '<li>Edit OAuth Client ID anda.</li>' +
-                      '<li>Di bahagian <b>Authorized JavaScript origins</b>, pastikan anda tambah URL ini:</li>' +
-                      '</ol>' +
-                      '<div class="bg-gray-100 p-2 rounded mt-2 font-mono break-all border border-gray-300 select-all">' + currentOrigin + '</div>' +
-                      '<p class="mt-2 text-red-500 font-bold">PERHATIAN: Origin Apps Script sering berubah (script.googleusercontent.com). Pastikan URL di atas ada dalam senarai Console.</p></div>',
-                icon: 'warning'
+                icon: 'info',
+                title: 'Log Masuk Google Tidak Berjaya',
+                html: '<div style="text-align:left;line-height:1.65">Butang log masuk Google ' +
+                    'sedang bermasalah buat masa ini. Anda masih boleh masuk seperti biasa ' +
+                    'dengan <b>emel dan kata laluan</b> akaun portal anda pada borang di bawah ' +
+                    'butang Google.</div>',
+                confirmButtonText: 'LOG MASUK DENGAN EMEL'
+            }).then(function () {
+                const medan = document.getElementById('loginEmail');
+                if (medan) medan.focus();
             });
         }
-        
-        // ADDED: Google Credential Callback - FIXED TO PROCESS LOGIN
+        window.popupGoogleGagal = popupGoogleGagal;
+        function googleLoginMsg() { popupGoogleGagal(); }
+        function semakButangGoogle() {
+            setTimeout(function () {
+                const butang = document.querySelector('.g_id_signin');
+                const nota = document.getElementById('notaGoogleGagal');
+                if (!butang || !nota) return;
+                const terhasil = butang.querySelector('iframe, div[role="button"]');
+                if (!terhasil) nota.classList.remove('hidden');
+            }, 4500);
+        }
+        window.semakButangGoogle = semakButangGoogle;
+
+
         function handleCredentialResponse(response) {
             try {
                 const responsePayload = decodeJwtResponse(response.credential);
@@ -844,14 +1026,15 @@
                      if (res && res.found) {
                           rekodLogMasukGoogle(email);
                           masukSelepasLogMasuk(res, `Selamat Datang, ${res.name}!`, 'Log masuk Google berjaya.');
+                     } else if (res && res.message) {
+                         Swal.fire("Akses Ditolak", res.message, "error");
                      } else {
-                         Swal.fire("Akses Ditolak", res ? res.message : "Sila cuba lagi.", "error");
+                         popupGoogleGagal();
                      }
                 });
             } catch (e) {
                 showLoading(false);
-                console.error(e);
-                Swal.fire("Ralat", "Gagal memproses token Google.", "error");
+                popupGoogleGagal();
             }
         }
         
@@ -932,9 +1115,56 @@
         function toggleAuth(mode) {
             document.getElementById('divLogin').classList.toggle('hidden', mode === 'signup');
             document.getElementById('divSignup').classList.toggle('hidden', mode === 'login');
-            document.getElementById('btnTabLogin').className = mode === 'login' ? "font-bold text-indigo-900 border-b-4 border-indigo-600 pb-2 transition-all" : "font-bold text-gray-400 pb-2 hover:text-indigo-500 transition-all";
-            document.getElementById('btnTabSignup').className = mode === 'signup' ? "font-bold text-indigo-900 border-b-4 border-indigo-600 pb-2 transition-all" : "font-bold text-gray-400 pb-2 hover:text-indigo-500 transition-all";
+            const tabLogin = document.getElementById('btnTabLogin');
+            const tabDaftar = document.getElementById('btnTabSignup');
+            tabLogin.className = 'tab-auth' + (mode === 'login' ? ' tab-aktif' : '');
+            tabDaftar.className = 'tab-auth' + (mode === 'signup' ? ' tab-aktif' : '');
+            tabLogin.setAttribute('aria-selected', mode === 'login' ? 'true' : 'false');
+            tabDaftar.setAttribute('aria-selected', mode === 'signup' ? 'true' : 'false');
         }
+        function togolKataLaluan(idMedan, butang) {
+            const medan = document.getElementById(idMedan);
+            if (!medan) return;
+            const tunjuk = medan.type === 'password';
+            medan.type = tunjuk ? 'text' : 'password';
+            if (butang) {
+                butang.innerHTML = '<span class="material-icons">' +
+                    (tunjuk ? 'visibility_off' : 'visibility') + '</span>';
+                butang.setAttribute('aria-label',
+                    tunjuk ? 'Sorok kata laluan' : 'Tunjuk kata laluan');
+            }
+            medan.focus();
+        }
+        window.togolKataLaluan = togolKataLaluan;
+        // Lupa kata laluan: reset dibuat pentadbir sekolah (Master Admin
+        // boleh reset dari panel mereka) — tiada emel reset automatik
+        // direka. Pilihan WhatsApp pemilik diberi sebagai laluan bantuan.
+        function lupaKataLaluan() {
+            const wa = String(CONFIG.WHATSAPP_PEMILIK || '').replace(/[^0-9]/g, '');
+            Swal.fire({
+                icon: 'info',
+                title: 'Lupa Kata Laluan?',
+                html: '<div style="text-align:left;line-height:1.65">' +
+                    'Kata laluan akaun portal anda boleh direset oleh ' +
+                    '<b>pentadbir sekolah</b> anda. Maklumkan emel akaun anda kepada ' +
+                    'pentadbir sekolah dan minta kata laluan sementara baharu, kemudian ' +
+                    'tukar kata laluan itu selepas log masuk.<br><br>' +
+                    'Jika pentadbir sekolah tidak dapat dihubungi, anda boleh minta ' +
+                    'bantuan melalui WhatsApp di bawah.</div>',
+                showCancelButton: true,
+                confirmButtonText: 'WHATSAPP BANTUAN',
+                cancelButtonText: 'TUTUP'
+            }).then(function (hasil) {
+                if (hasil.isConfirmed && wa) {
+                    const emel = (document.getElementById('loginEmail') || {}).value || '';
+                    window.open('https://wa.me/6' + wa + '?text=' + encodeURIComponent(
+                        'Salam, saya lupa kata laluan akaun portal eRPH sekolah ' +
+                        KOD_SEKOLAH_URL + (emel ? ' (emel: ' + emel + ')' : '') +
+                        '. Mohon bantuan reset kata laluan.'), '_blank', 'noopener');
+                }
+            });
+        }
+        window.lupaKataLaluan = lupaKataLaluan;
 
         // Sambungan laju & stabil semasa ramai pengguna serentak:
         // - panggilan bacaan yang sama digabung (dedupe), tidak dihantar berulang
@@ -1035,8 +1265,11 @@
                 } 
                 else if (action === 'signup') {
                     const d = { name: document.getElementById('regName').value.trim(), email: document.getElementById('regEmail').value.trim().toLowerCase(), pass: document.getElementById('regPass').value };
+                    const pass2 = (document.getElementById('regPass2') || {}).value || '';
                     if(!d.name || !d.email || !d.pass) return Swal.fire("Ralat", "Lengkapkan maklumat.", "warning");
-                    if(!emelSah(d.email)) return Swal.fire("Ralat", "Sila masukkan emel yang sah (Gmail/Delima). No. IC tidak digunakan lagi.", "warning");
+                    if(!emelSah(d.email)) return Swal.fire("Ralat", "Sila masukkan emel yang sah (Gmail/DELIMa). No. IC tidak digunakan lagi.", "warning");
+                    if(d.pass.length < 6) return Swal.fire("Kata Laluan Terlalu Pendek", "Kata laluan mesti sekurang-kurangnya 6 aksara.", "warning");
+                    if(d.pass !== pass2) return Swal.fire("Kata Laluan Tidak Sama", "Kata laluan dan pengesahannya tidak sama. Sila taip semula kedua-duanya.", "warning");
                     showLoading(true, "MENDAFTAR...");
                     const res = await runAPI('signup', d);
                     // Backend baharu pulangkan {status:'success', name, email, groups}.
@@ -1055,6 +1288,8 @@
                         showLoading(false);
                         if (!akaun) akaun = { name: d.name, email: d.email, groups: [] };
                         document.getElementById('regPass').value = '';
+                        const medanSah = document.getElementById('regPass2');
+                        if (medanSah) medanSah.value = '';
                         const adaKumpulan = (akaun.groups || []).length > 0;
                         masukSelepasLogMasuk(akaun, 'Pendaftaran Berjaya!',
                             'Selamat datang, ' + akaun.name + '. Anda telah log masuk secara automatik.' +
@@ -1070,7 +1305,9 @@
                     const weeks = await runAPI('getWeeks', { group: user.activeGroup, role: 'GURU', userName: user.name });
                     if(!weeks) return;
                     const cont = document.getElementById('weekList');
-                    cont.innerHTML = weeks.length ? "" : "<p class='mesej-kosong-3d col-span-2'>Tiada folder.</p>";
+                    cont.innerHTML = weeks.length ? "" :
+                        "<p class='mesej-kosong-3d col-span-2'>Folder minggu kumpulan anda sedang disediakan " +
+                        "pentadbir sekolah. Sila semak semula kemudian atau hubungi pentadbir sekolah.</p>";
                     weeks.forEach(wObj => {
                         let w = typeof wObj === 'string' ? wObj : wObj.name;
                         let status = wObj.status || 'DEFAULT';
@@ -1107,7 +1344,11 @@
                     const weeks = await runAPI('getWeeks', { group: user.activeGroup, role: 'ADMIN' });
                     if(!weeks) return;
                     const cont = document.getElementById('adminWeekList');
-                    cont.innerHTML = weeks.length ? "" : "<p class='text-xs text-gray-500 col-span-2'>Sila cipta minggu.</p>";
+                    cont.innerHTML = weeks.length ? "" :
+                        "<div class='kosong-mesra col-span-2'><b>Belum ada folder minggu untuk kumpulan ini.</b><br>" +
+                        "Tekan butang di bawah untuk cipta MAKLUMAT UTAMA dan MINGGU 1 hingga MINGGU 44 sekali gus." +
+                        "<br><button type='button' class='butang-cipta-semua-folder' onclick='ciptaSemuaFolderMinggu()'>" +
+                        "CIPTA SEMUA FOLDER MINGGU</button></div>";
                     weeks.forEach((wObj, idx) => {
                         let w = typeof wObj === 'string' ? wObj : wObj.name;
                         let status = wObj.status || 'DEFAULT';
@@ -1425,7 +1666,7 @@
             document.getElementById('tahniahSub').innerText =
                 bilFail + ' fail RPH anda berjaya dihantar ke folder ' + (minggu || 'minggu ini') +
                 (window.delimaHantarDisahkan ?
-                    ' Akaun DELIMa anda turut disahkan log masuk secara senyap untuk hantaran ini.' : '');
+                    ' Akaun DELIMa anda turut disahkan untuk hantaran ini.' : '');
             kad.querySelectorAll('.konfeti').forEach(k => k.remove());
             const warna = ['#FACC15', '#38BDF8', '#F472B6', '#4ADE80', '#fff', '#FB923C'];
             for (let i = 0; i < 64; i++) {
@@ -2082,6 +2323,7 @@
 
         async function accessMaster() {
             const { value: code } = await Swal.fire({
+                iconHtml: '<span class="material-icons" style="font-size:46px;color:#7C3AED">lock</span>',
                 title: "Akses Master Admin",
                 text: "Masukkan kata laluan Master Admin sekolah ini.",
                 input: "password",
@@ -2178,7 +2420,12 @@
             if (!res || res.status === "error") return cont.innerHTML = `<p class='text-xs text-red-500'>Ralat muat turun data.</p>`;
             window.masterGroupsCache = res.data || [];
             binaDropdownEmel();
-            if (res.data.length === 0) return cont.innerHTML = `<p class='text-xs text-gray-500 italic'>Sistem kosong. Sila daftar sekolah pertama.</p>`;
+            const panduan = document.getElementById('panduanMulaMaster');
+            if (panduan) panduan.classList.toggle('hidden', res.data.length > 0);
+            if (res.data.length === 0) return cont.innerHTML =
+                `<div class='kosong-mesra-master'><b>Belum ada kumpulan.</b> ` +
+                `Daftar kumpulan pertama dalam borang di bawah — folder MAKLUMAT UTAMA ` +
+                `dan MINGGU 1 hingga MINGGU 44 akan dicipta automatik untuk kumpulan itu.</div>`;
 
             cont.innerHTML = "";
             res.data.forEach(g => {
@@ -2198,6 +2445,32 @@
             });
         }
 
+        function pergiBorangKumpulan() {
+            const borang = document.getElementById('masterFormTitle');
+            if (borang) borang.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const nama = document.getElementById('mGName');
+            if (nama) setTimeout(function () { nama.focus(); }, 450);
+        }
+        window.pergiBorangKumpulan = pergiBorangKumpulan;
+        async function ciptaSemuaFolderMinggu() {
+            const sah = await Swal.fire({
+                icon: 'question', title: 'Cipta Semua Folder Minggu?',
+                text: 'Folder MAKLUMAT UTAMA dan MINGGU 1 hingga MINGGU 44 yang belum wujud ' +
+                      'untuk kumpulan ' + user.activeGroup + ' akan dicipta automatik.',
+                showCancelButton: true, confirmButtonText: 'YA, CIPTA', cancelButtonText: 'BATAL'
+            });
+            if (!sah.isConfirmed) return;
+            showLoading(true, 'MENCIPTA FOLDER MINGGU...');
+            const res = await runAPI('ciptaSemuaFolderMinggu', { group: user.activeGroup });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', res.message, 'success');
+                doAction('getWeeksAdmin');
+            } else {
+                Swal.fire('Gagal', (res && res.message) || 'Folder tidak dapat dicipta.', 'error');
+            }
+        }
+        window.ciptaSemuaFolderMinggu = ciptaSemuaFolderMinggu;
         async function fetchMasterUsers(dataSedia) {
             if (!dataSedia) return fetchMasterData();
             const cont = document.getElementById('masterUserList');

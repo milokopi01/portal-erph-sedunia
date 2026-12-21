@@ -72,3 +72,60 @@ Data lama hanya berpindah jika disalin manual ke database baharu.
   sama), dilindungi kata laluan pemilik yang disemak di
   pelayan Code.gs. Jangan kongsi pautan ?pemilik=1 dan guna
   kata laluan pemilik yang kuat.
+
+KEMAS KINI PEMBAIKAN AUDIT LIVE (2026-12-21)
+-------------------------------------------
+- Kod sekolah salah/tidak wujud kini papar skrin "Kod Sekolah
+  Tidak Dijumpai" dengan medan masuk kod betul (lesen tamat
+  sebenar kekal skrin lesen tamat). Loading tidak tergantung.
+- Portal kosong: ayat mesra portal baru disediakan untuk
+  guru/awam; Master Admin nampak panduan langkah mula.
+  Kumpulan baharu dapat folder MAKLUMAT UTAMA + MINGGU 1-44
+  automatik; kumpulan lama ada butang CIPTA SEMUA FOLDER
+  MINGGU pada panel kumpulan.
+- Identiti sesi (nama/peranan + sekolah) papar pada bar atas;
+  sesi kekal selepas refresh, hanya Keluar tamatkan sesi.
+- Branding sekolah terakhir disimpan dalam peranti dan
+  dipapar serta-merta; popup log masuk guna logo+nama sekolah.
+- Popup log masuk: tab aktif jelas, butang Google kedua-dua
+  tab, log masuk emel + kata laluan, label kekal, tunjuk/
+  sorok kata laluan, sahkan kata laluan daftar (min 6 aksara),
+  lupa kata laluan melalui pentadbir sekolah/WhatsApp.
+- Penapis papan pendahulu satu aktif jelas + label ikut
+  pilihan; kontras kad matrik diperkuat; kaki portal
+  Bantuan/Privasi/Hubungi Pentadbir; butang dashboard tidak
+  menutup kandungan telefon.
+
+LANGKAH PASANG KEMAS KINI INI
+-----------------------------
+1. Salin API_URL baris 5 yang sudah diisi dalam repo live ke
+   baris 5 index.html baharu — JANGAN timpa dengan baris
+   kosong.
+2. Upload index.html, style.css, app.js ke GitHub. Zip
+   eRPH-Upload-GitHub-Sahaja-3-Fail.zip hanya ada tiga fail
+   ini dan selamat diupload semua isinya.
+3. Code.gs berubah: tampal semula dalam Apps Script dan
+   Deploy > Manage deployments > Edit > New version supaya
+   URL kekal sama. JANGAN upload Code.gs ke GitHub awam —
+   kata laluan pemilik ada di dalamnya. Jika Code.gs pernah
+   terupload ke repo awam, padam fail itu dari GitHub dan
+   TUKAR kata laluan pemilik kepada yang baharu sebelum
+   deploy, kerana sejarah GitHub masih menyimpan yang lama.
+
+LOG MASUK GOOGLE DELIMA — RALAT 400 origin_mismatch
+--------------------------------------------------
+Ini tetapan Google Cloud Console pemilik, bukan kod app.
+Langkah tepat (sekali sahaja):
+1. Buka console.cloud.google.com dengan akaun Google yang
+   sama yang mencipta OAuth client log masuk portal ini.
+2. Menu APIs & Services > Credentials.
+3. Klik OAuth 2.0 Client ID jenis Web application yang
+   digunakan portal ini (client yang sama seperti dalam
+   index.html — jangan cipta client baharu).
+4. Pada Authorized JavaScript origins, klik ADD URI dan
+   tambah tepat: https://milokopi01.github.io
+   (tanpa laluan repo, tanpa garis miring di hujung).
+5. Klik SAVE. Tunggu beberapa minit, kemudian uji butang
+   log masuk Google pada portal sekolah.
+Selagi origin belum ditambah, guru masih boleh log masuk
+dengan emel + kata laluan pada popup log masuk.
