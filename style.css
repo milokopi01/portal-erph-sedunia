@@ -2696,3 +2696,47 @@ html,body{overflow-x:hidden}
 .kad-menunggu>p{color:#E2E8F0}
 #masterPanel .kad-menunggu>p:first-child{color:#FFFFFF!important}
 #masterPanel .kad-menunggu>p{color:#E2E8F0!important}
+
+/* ---------- Kad sekolah panel pemilik: murni telefon + komputer ---------- */
+#panelPemilikApp .pp-grid-sekolah{grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:18px;align-items:stretch}
+#panelPemilikApp .pp-kad-sekolah{gap:12px;padding:18px;min-width:0}
+#panelPemilikApp .pp-kad-sekolah .pp-atas{display:flex;gap:14px;align-items:flex-start;flex-wrap:nowrap;min-width:0}
+#panelPemilikApp .pp-atas-teks{flex:1 1 auto;min-width:0}
+#panelPemilikApp .pp-nama-sekolah{font-size:17px;min-width:0;overflow-wrap:break-word}
+#panelPemilikApp .pp-kod-sekolah{margin-top:2px}
+#panelPemilikApp .pp-lencana-baris{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#panelPemilikApp .pp-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panelPemilikApp .pp-info{background:#f4faff;border:1px solid #e0eefb;border-radius:12px;padding:9px 11px;min-width:0}
+#panelPemilikApp .pp-info-label{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5a7d99}
+#panelPemilikApp .pp-info-nilai{display:block;margin-top:2px;font-size:14px;font-weight:700;color:#12314e;overflow-wrap:anywhere}
+#panelPemilikApp .pp-baris-salin{display:flex;align-items:center;gap:10px;background:#fbfdff;border:1px solid #e0eefb;border-radius:12px;padding:9px 11px;min-width:0}
+#panelPemilikApp .pp-baris-salin-teks{flex:1 1 auto;min-width:0}
+#panelPemilikApp .pp-mono{display:block;margin-top:2px;font-family:Consolas,"Courier New",monospace;font-size:13px;font-weight:700;color:#0c5aa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panelPemilikApp .pp-link-sekolah{display:block;margin-top:2px;font-size:13px;font-weight:600;color:#0c5aa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panelPemilikApp .pp-btn-salin{flex:0 0 auto;padding:8px 14px;font-size:13px;min-height:44px;border-radius:12px}
+#panelPemilikApp .pp-baris-salin-butang{display:flex;gap:7px;flex:0 0 auto}
+#panelPemilikApp .pp-catatan{font-size:13px;color:#33597a;overflow-wrap:anywhere}
+#panelPemilikApp .pp-teknikal{border:1px dashed #c4def5;border-radius:12px;padding:4px 11px 10px;background:#fcfeff}
+#panelPemilikApp .pp-teknikal summary{cursor:pointer;font-size:13px;font-weight:800;color:#0c5aa8;padding:8px 0;min-height:44px;display:flex;align-items:center}
+#panelPemilikApp .pp-teknikal .pp-baris-salin{margin-top:7px}
+#panelPemilikApp .pp-butang-kad{display:grid;gap:9px;margin-top:0;padding-top:0}
+#panelPemilikApp .pp-butang-utama,#panelPemilikApp .pp-butang-kedua{grid-template-columns:repeat(3,1fr)}
+#panelPemilikApp .pp-butang-bahaya{grid-template-columns:1fr 1fr;margin-top:auto}
+#panelPemilikApp .pp-butang-kad .pp-btn{flex:none;width:100%;min-height:52px;padding:10px 6px;font-size:13px;line-height:1.25;display:flex;align-items:center;justify-content:center;text-align:center}
+#panelPemilikApp .pp-btn.pp-hijau{background:linear-gradient(180deg,#2fce9b 0%,#0d9b6c 55%,#0a7d56 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.16),0 5px 0 #075f41,0 10px 18px rgba(13,155,108,.30)}
+#panelPemilikApp .pp-btn.pp-merah-lembut{color:#b42323;background:linear-gradient(180deg,#fff5f5 0%,#ffe3e3 100%);border:1px solid #f3b8b8;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(201,43,43,.12),0 5px 0 #e8a3a3,0 10px 16px rgba(201,43,43,.14)}
+@media (max-width:640px){
+  #panelPemilikApp{padding:12px 10px 34px}
+  #panelPemilikApp .pp-grid-sekolah{grid-template-columns:1fr;gap:14px}
+  #panelPemilikApp .pp-kad-sekolah{padding:16px 14px}
+  #panelPemilikApp .pp-logo-sekolah,#panelPemilikApp .pp-logo-huruf{width:50px;height:50px;flex-basis:50px}
+  #panelPemilikApp .pp-nama-sekolah{font-size:16px}
+  #panelPemilikApp .pp-butang-kad .pp-btn{font-size:12.5px;min-height:54px}
+  #panelPemilikApp .pp-btn-salin{padding:8px 11px}
+}
+@media (max-width:380px){
+  #panelPemilikApp .pp-info-grid{grid-template-columns:1fr 1fr;gap:7px}
+  #panelPemilikApp .pp-baris-salin{gap:8px;padding:8px 9px}
+  #panelPemilikApp .pp-baris-salin-butang{gap:5px}
+  #panelPemilikApp .pp-btn-salin{padding:8px 9px;font-size:12px}
+}

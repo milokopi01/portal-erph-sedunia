@@ -4737,41 +4737,71 @@ function paparSenaraiSekolah() {
       ? ' <span style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;border:1px solid #c9e0f3;background:' +
         escapeHtml(s.warnaTema) + '"></span> ' + escapeHtml(s.warnaTema)
       : " -";
+    var pendekId = function (id) {
+      id = String(id || "");
+      if (!id) return "Auto (pemilik)";
+      return id.length > 18 ? id.slice(0, 8) + "…" + id.slice(-6) : id;
+    };
+    var linkSekolah = linkPortalSekolah(s);
+    var barisInfo = function (label, nilai) {
+      return '<div class="pp-info"><span class="pp-info-label">' + label + '</span>' +
+        '<span class="pp-info-nilai">' + nilai + '</span></div>';
+    };
     return '' +
     '<article class="pp-kad pp-kad-sekolah">' +
       '<div class="pp-atas">' + logo +
-        '<div style="min-width:0;flex:1 1 auto">' +
+        '<div class="pp-atas-teks">' +
           '<div class="pp-nama-sekolah">' + escapeHtml(s.namaSekolah) + "</div>" +
           '<div class="pp-kod-sekolah">' + escapeHtml(s.kodSekolah) + "</div>" +
-        "</div>" + lencanaStatus(s) + lencanaDatabase(s) +
+          '<div class="pp-lencana-baris">' + lencanaStatus(s) + lencanaDatabase(s) + "</div>" +
+        "</div>" +
       "</div>" +
-      '<div class="pp-kunci-lesen">' + escapeHtml(s.kunciLesen || "-") + "</div>" +
-      '<div class="pp-butiran">' +
-        "<div><b>Tarikh tamat:</b> " + escapeHtml(s.tarikhTamat || "-") +
-          " (" + escapeHtml(teksBakiHari(s)) + ")</div>" +
-        "<div><b>Warna tema:</b>" + warna + "</div>" +
-        "<div><b>ID Sheet:</b> " + escapeHtml(s.sheetId || "kosong — auto database pemilik") + "</div>" +
-        "<div><b>ID Folder Drive:</b> " + escapeHtml(s.driveFolderId || "kosong — auto database pemilik") + "</div>" +
-        (s.emelPentadbir ? "<div><b>Emel pentadbir:</b> " + escapeHtml(s.emelPentadbir) + "</div>" : "") +
-        (s.telefon ? "<div><b>Telefon:</b> " + escapeHtml(s.telefon) + "</div>" : "") +
-        (s.catatan ? "<div><b>Catatan:</b> " + escapeHtml(s.catatan) + "</div>" : "") +
-        '<div><b>Link sekolah:</b> <span class="pp-link-sekolah">' +
-          escapeHtml(linkPortalSekolah(s)) + "</span></div>" +
-        '<div><b>Kata laluan Master Admin:</b> <span id="pp-kodMasterKad' + indeks + '">••••••</span> ' +
-          '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="tunjuk-kod" data-indeks="' + indeks + '">Tunjuk</button> ' +
-          '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="salin-kod" data-indeks="' + indeks + '">Salin</button></div>' +
+      '<div class="pp-info-grid">' +
+        barisInfo("Tarikh tamat", escapeHtml(s.tarikhTamat || "-")) +
+        barisInfo("Baki lesen", escapeHtml(teksBakiHari(s))) +
+        barisInfo("Warna tema", warna) +
+        (s.telefon ? barisInfo("Telefon admin", escapeHtml(s.telefon)) : "") +
+        (s.emelPentadbir ? barisInfo("Emel pentadbir", escapeHtml(s.emelPentadbir)) : "") +
       "</div>" +
-      '<div class="pp-butang-kad">' +
-        '<button type="button" class="pp-btn pp-kecil" data-tindakan="salin-link" data-indeks="' + indeks + '">SALIN LINK SEKOLAH</button>' +
-        '<button type="button" class="pp-btn pp-cyan pp-kecil" data-tindakan="buka-portal" data-indeks="' + indeks + '">BUKA PORTAL</button>' +
-        '<button type="button" class="pp-btn pp-putih pp-kecil" data-tindakan="edit" data-indeks="' + indeks + '">Edit</button>' +
-        '<button type="button" class="pp-btn pp-kecil" data-tindakan="lanjut" data-indeks="' + indeks + '">Lanjut Lesen</button>' +
-        '<button type="button" class="pp-btn pp-cyan pp-kecil" data-tindakan="database" data-indeks="' + indeks + '">Database</button>' +
-        '<button type="button" class="pp-btn pp-kuning pp-kecil" data-tindakan="reset-kod" data-indeks="' + indeks + '">RESET KATA LALUAN MASTER</button>' +
+      '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
+        '<span class="pp-info-label">Kunci lesen</span>' +
+        '<span class="pp-mono">' + escapeHtml(s.kunciLesen || "-") + "</span></div>" +
+        '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-kunci" data-indeks="' + indeks + '">Salin</button></div>' +
+      '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
+        '<span class="pp-info-label">Link sekolah</span>' +
+        '<span class="pp-link-sekolah" title="' + escapeHtml(linkSekolah) + '">' + escapeHtml(linkSekolah) + "</span></div>" +
+        '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-link" data-indeks="' + indeks + '">Salin</button></div>' +
+      '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
+        '<span class="pp-info-label">Kata laluan Master Admin</span>' +
+        '<span class="pp-mono" id="pp-kodMasterKad' + indeks + '">••••••</span></div>' +
+        '<div class="pp-baris-salin-butang">' +
+          '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="tunjuk-kod" data-indeks="' + indeks + '">Tunjuk</button>' +
+          '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-kod" data-indeks="' + indeks + '">Salin</button>' +
+        "</div></div>" +
+      (s.catatan ? '<div class="pp-catatan"><b>Catatan:</b> ' + escapeHtml(s.catatan) + "</div>" : "") +
+      '<details class="pp-teknikal"><summary>Maklumat teknikal</summary>' +
+        '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
+          '<span class="pp-info-label">ID Sheet</span><span class="pp-mono">' + escapeHtml(pendekId(s.sheetId)) + "</span></div>" +
+          (s.sheetId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-sheet" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
+        '<div class="pp-baris-salin"><div class="pp-baris-salin-teks">' +
+          '<span class="pp-info-label">ID Folder Drive</span><span class="pp-mono">' + escapeHtml(pendekId(s.driveFolderId)) + "</span></div>" +
+          (s.driveFolderId ? '<button type="button" class="pp-btn pp-putih pp-btn-salin" data-tindakan="salin-id-folder" data-indeks="' + indeks + '">Salin ID</button>' : "") + "</div>" +
+      "</details>" +
+      '<div class="pp-butang-kad pp-butang-utama">' +
+        '<button type="button" class="pp-btn" data-tindakan="salin-link" data-indeks="' + indeks + '">Salin Link</button>' +
+        '<button type="button" class="pp-btn pp-cyan" data-tindakan="buka-portal" data-indeks="' + indeks + '">Buka Portal</button>' +
+        '<button type="button" class="pp-btn pp-putih" data-tindakan="edit" data-indeks="' + indeks + '">Edit</button>' +
+      "</div>" +
+      '<div class="pp-butang-kad pp-butang-kedua">' +
+        '<button type="button" class="pp-btn" data-tindakan="lanjut" data-indeks="' + indeks + '">Lanjut Lesen</button>' +
+        '<button type="button" class="pp-btn pp-cyan" data-tindakan="database" data-indeks="' + indeks + '">Database</button>' +
+        '<button type="button" class="pp-btn pp-kuning" data-tindakan="reset-kod" data-indeks="' + indeks + '">Reset Master</button>' +
+      "</div>" +
+      '<div class="pp-butang-kad pp-butang-bahaya">' +
         (s.status === "SEKAT"
-          ? '<button type="button" class="pp-btn pp-kecil" data-tindakan="nyahsekat" data-indeks="' + indeks + '">Nyahsekat</button>'
-          : '<button type="button" class="pp-btn pp-kuning pp-kecil" data-tindakan="sekat" data-indeks="' + indeks + '">Sekat</button>') +
-        '<button type="button" class="pp-btn pp-merah pp-kecil" data-tindakan="padam" data-indeks="' + indeks + '">Padam</button>' +
+          ? '<button type="button" class="pp-btn pp-hijau" data-tindakan="nyahsekat" data-indeks="' + indeks + '">Nyahsekat</button>'
+          : '<button type="button" class="pp-btn pp-kuning" data-tindakan="sekat" data-indeks="' + indeks + '">Sekat</button>') +
+        '<button type="button" class="pp-btn pp-merah-lembut" data-tindakan="padam" data-indeks="' + indeks + '">Padam</button>' +
       "</div>" +
     "</article>";
   }).join("");
@@ -4819,6 +4849,18 @@ function paparSenaraiSekolah() {
           });
         } else {
           popupMesej("Kata Laluan Master", kodSalin || "-", "info");
+        }
+      }
+      else if (tindakan === "salin-kunci" || tindakan === "salin-id-sheet" || tindakan === "salin-id-folder") {
+        var nilaiSalin = tindakan === "salin-kunci" ? (sekolah.kunciLesen || "")
+          : tindakan === "salin-id-sheet" ? (sekolah.sheetId || "") : (sekolah.driveFolderId || "");
+        var labelSalin = tindakan === "salin-kunci" ? "Kunci lesen" : "ID";
+        if (navigator.clipboard && navigator.clipboard.writeText && nilaiSalin) {
+          navigator.clipboard.writeText(nilaiSalin).then(function () {
+            popupMesej("Disalin", labelSalin + " " + sekolah.namaSekolah + " disalin.", "pp-berjaya");
+          }).catch(function () { popupMesej(labelSalin, nilaiSalin || "-", "info"); });
+        } else {
+          popupMesej(labelSalin, nilaiSalin || "-", "info");
         }
       }
       else if (tindakan === "sekat") tukarSekatan(sekolah, true);

@@ -255,3 +255,7 @@ KELULUSAN PENDAFTARAN — SATU GURU SATU EMEL
   New version pada deployment sedia ada, hard refresh.
   Kolum Status (H) tab user dicipta automatik; kosong =
   pengguna lama AKTIF.
+
+KEMAS KINI KAD SEKOLAH PANEL PEMILIK (2026-12-21):
+- Kad sekolah panel pemilik dimurnikan mesra telefon dan komputer: kepala logo+nama+kod+lencana kemas, maklumat ringkas berlabel, kunci lesen/link sekolah/kata laluan Master dengan butang Salin, ID Sheet dan ID Folder dipendekkan dalam bahagian Maklumat teknikal dengan butang Salin ID, butang tindakan grid sekata sama tinggi (Salin Link/Buka Portal/Edit, Lanjut Lesen/Database/Reset Master, Nyahsekat atau Sekat/Padam).
+- Tiada perubahan Code.gs dalam kemas kini paparan ini; deploy semula tidak diperlukan untuk kad kemas ini.
