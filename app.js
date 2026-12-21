@@ -613,6 +613,71 @@
             document.getElementById('changePassBtn').classList.remove('hidden');
             showGroupSelection();
         }
+
+        // ---------- MENU BUTANG MASTER ADMIN ----------
+        // Semua fungsi Master diasingkan dalam butang menu; tekan
+        // butang baru blok itu dipapar, satu blok pada satu masa.
+        var PETA_BLOK_MASTER = {
+            'menunggu': ['blokPendaftaranMenunggu', 'Pendaftaran Menunggu Kelulusan'],
+            'daftar-kumpulan': ['blokBorangKumpulan', 'Daftar Kumpulan'],
+            'kumpulan': ['blokKumpulanBerdaftar', 'Senarai Kumpulan'],
+            'pengguna': ['blokPengguna', 'Senarai Pengguna'],
+            'markah': ['blokMarkah', 'Pengiraan Markah (Point)'],
+            'tetapan': ['blokTetapanSekolah', 'Tetapan Sekolah'],
+            'lesen': ['blokLesenMaster', 'Info Lesen'],
+            'kata-laluan': ['blokTukarKodMaster', 'Kata Laluan Master'],
+            'papan': ['blokPapanPendahuluMaster', 'Papan Pendahulu'],
+            'panduan': ['panduanMulaMaster', 'Langkah Mula']
+        };
+        function paparMenuMasterSahaja() {
+            document.querySelectorAll('#masterPanel .blok-master').forEach(function (b) {
+                b.classList.remove('blok-aktif');
+            });
+            var menu = document.getElementById('menuMaster');
+            var nota = document.getElementById('menuMasterNota');
+            var bar = document.getElementById('barKembaliMaster');
+            if (menu) menu.classList.remove('hidden');
+            if (nota) nota.classList.remove('hidden');
+            if (bar) bar.classList.add('hidden');
+            try { localStorage.removeItem('erph_master_blok'); } catch (e) {}
+        }
+        function bukaBlokMaster(kunci) {
+            var peta = PETA_BLOK_MASTER[kunci];
+            if (!peta) { paparMenuMasterSahaja(); return; }
+            document.querySelectorAll('#masterPanel .blok-master').forEach(function (b) {
+                b.classList.remove('blok-aktif');
+            });
+            var blok = document.getElementById(peta[0]);
+            if (blok) {
+                blok.classList.remove('hidden');
+                blok.classList.add('blok-aktif');
+            }
+            var menu = document.getElementById('menuMaster');
+            var nota = document.getElementById('menuMasterNota');
+            var bar = document.getElementById('barKembaliMaster');
+            var tajuk = document.getElementById('tajukBlokMasterSemasa');
+            if (menu) menu.classList.add('hidden');
+            if (nota) nota.classList.add('hidden');
+            if (bar) bar.classList.remove('hidden');
+            if (tajuk) tajuk.textContent = peta[1];
+            try { localStorage.setItem('erph_master_blok', kunci); } catch (e) {}
+            var panel = document.getElementById('masterPanel');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function kembaliMenuMaster() {
+            paparMenuMasterSahaja();
+            var panel = document.getElementById('masterPanel');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function pulihBlokMaster() {
+            var kunci = '';
+            try { kunci = localStorage.getItem('erph_master_blok') || ''; } catch (e) {}
+            if (kunci && PETA_BLOK_MASTER[kunci]) bukaBlokMaster(kunci);
+            else paparMenuMasterSahaja();
+        }
+        window.bukaBlokMaster = bukaBlokMaster;
+        window.kembaliMenuMaster = kembaliMenuMaster;
+        window.paparMenuMasterSahaja = paparMenuMasterSahaja;
         function bukaPanelMaster(code) {
             window.masterCodeSession = code;
             try {
@@ -624,6 +689,7 @@
             tutupPopupLogMasuk(false);
             paparIdentitiSesi();
             document.getElementById('masterPanel').classList.add('active-tab');
+            pulihBlokMaster();
             document.getElementById('logoutBtn').classList.remove('hidden');
             if (typeof muatTetapanSekolah === 'function') muatTetapanSekolah();
             fetchMasterData();
@@ -2521,7 +2587,7 @@
             window.masterGroupsCache = res.data || [];
             binaDropdownEmel();
             const panduan = document.getElementById('panduanMulaMaster');
-            if (panduan) panduan.classList.toggle('hidden', res.data.length > 0);
+            if (panduan && !panduan.classList.contains('blok-aktif')) panduan.classList.toggle('hidden', res.data.length > 0);
             if (res.data.length === 0) return cont.innerHTML =
                 `<div class='kosong-mesra-master'><b>Belum ada kumpulan.</b> ` +
                 `Daftar kumpulan pertama dalam borang di bawah — folder MAKLUMAT UTAMA ` +
@@ -2546,6 +2612,7 @@
         }
 
         function pergiBorangKumpulan() {
+            bukaBlokMaster('daftar-kumpulan');
             const borang = document.getElementById('masterFormTitle');
             if (borang) borang.scrollIntoView({ behavior: 'smooth', block: 'start' });
             const nama = document.getElementById('mGName');
@@ -2645,6 +2712,11 @@
             if (lencana) {
                 lencana.textContent = String(menunggu.length);
                 lencana.classList.toggle('hidden', menunggu.length === 0);
+            }
+            var lencanaMenu = document.getElementById('lencanaMenuMenunggu');
+            if (lencanaMenu) {
+                lencanaMenu.textContent = String(menunggu.length);
+                lencanaMenu.classList.toggle('hidden', menunggu.length === 0);
             }
             if (!cont) return;
             if (!menunggu.length) {
@@ -2956,6 +3028,7 @@
         }
 
         function editMasterGroup(gName, gAdmin, gMembers) {
+            bukaBlokMaster('daftar-kumpulan');
             document.getElementById('mGMode').value = "edit";
             document.getElementById('mGName').value = gName;
             document.getElementById('mGName').readOnly = true; 

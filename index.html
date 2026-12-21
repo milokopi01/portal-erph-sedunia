@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-point1">
+    <link rel="stylesheet" href="style.css?v=20261221-menumaster1">
 </head>
 <body class="tema-korporat">
 
@@ -361,7 +361,24 @@
 
         <div id="masterPanel" class="tab-content glass-panel p-6 md:p-8 mt-6">
             <h2 class="text-2xl font-black text-red-500 mb-6 flex items-center tracking-tighter"><span class="material-icons mr-2">admin_panel_settings</span> KAWALAN PUSAT</h2>
-            <div id="panduanMulaMaster" class="panduan-mula-master hidden">
+            <p class="menu-master-nota" id="menuMasterNota">Pilih fungsi yang hendak digunakan. Tekan butang untuk buka pilihan itu sahaja.</p>
+            <nav class="menu-master" id="menuMaster" aria-label="Menu fungsi Master Admin">
+                <button type="button" class="butang-menu-master" data-menu-master="menunggu" onclick="bukaBlokMaster('menunggu')"><span class="material-icons" aria-hidden="true">how_to_reg</span><strong>Pendaftaran Menunggu</strong><small>Lulus atau tolak guru baharu</small><em class="lencana-menu-menunggu hidden" id="lencanaMenuMenunggu">0</em></button>
+                <button type="button" class="butang-menu-master" data-menu-master="daftar-kumpulan" onclick="bukaBlokMaster('daftar-kumpulan')"><span class="material-icons" aria-hidden="true">add_circle</span><strong>Daftar Kumpulan</strong><small>Kumpulan baharu dan tagging emel</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="kumpulan" onclick="bukaBlokMaster('kumpulan')"><span class="material-icons" aria-hidden="true">groups</span><strong>Senarai Kumpulan</strong><small>Edit atau padam kumpulan</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="pengguna" onclick="bukaBlokMaster('pengguna')"><span class="material-icons" aria-hidden="true">people</span><strong>Senarai Pengguna</strong><small>Nama, tukar emel, gabung akaun</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="markah" onclick="bukaBlokMaster('markah')"><span class="material-icons" aria-hidden="true">stars</span><strong>Pengiraan Markah</strong><small>Point papan pendahulu dan reset</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="tetapan" onclick="bukaBlokMaster('tetapan')"><span class="material-icons" aria-hidden="true">settings</span><strong>Tetapan Sekolah</strong><small>Nama, logo, warna, telefon admin</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="lesen" onclick="bukaBlokMaster('lesen')"><span class="material-icons" aria-hidden="true">card_membership</span><strong>Info Lesen</strong><small>Tarikh tamat dan baki tempoh</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="kata-laluan" onclick="bukaBlokMaster('kata-laluan')"><span class="material-icons" aria-hidden="true">lock</span><strong>Kata Laluan Master</strong><small>Tukar kata laluan Master Admin</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="papan" onclick="bukaBlokMaster('papan')"><span class="material-icons" aria-hidden="true">emoji_events</span><strong>Papan Pendahulu</strong><small>Kedudukan markah semua guru</small></button>
+                <button type="button" class="butang-menu-master" data-menu-master="panduan" onclick="bukaBlokMaster('panduan')"><span class="material-icons" aria-hidden="true">rocket_launch</span><strong>Langkah Mula</strong><small>Panduan portal baharu</small></button>
+            </nav>
+            <div class="bar-kembali-master hidden" id="barKembaliMaster">
+                <button type="button" class="butang-kembali-master" onclick="kembaliMenuMaster()"><span class="material-icons" aria-hidden="true">arrow_back</span> KEMBALI KE MENU MASTER</button>
+                <strong id="tajukBlokMasterSemasa"></strong>
+            </div>
+            <div id="panduanMulaMaster" class="panduan-mula-master blok-master hidden">
                 <h3><span class="material-icons" aria-hidden="true">rocket_launch</span> Portal baharu — langkah mula</h3>
                 <ol>
                     <li><b>Daftar kumpulan pertama</b> dalam borang Daftar Kumpulan Baharu di bawah (nama kumpulan, emel admin kumpulan dan emel ahli guru).</li>
@@ -372,7 +389,7 @@
             </div>
             
             <!-- LICENSE INFO BLOCK -->
-            <div class="mb-6 bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-xl border border-slate-600 shadow-lg" id="blokLesenMaster">
+            <div class="mb-6 bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-xl border border-slate-600 shadow-lg blok-master" id="blokLesenMaster">
                 <h3 class="text-[10px] font-black text-green-400 uppercase tracking-widest mb-1">INFO LESEN APLIKASI</h3>
                 <div class="flex justify-between items-center text-xs">
                     <span class="text-gray-400">Tarikh Tamat Lesen: <span id="licEnd" class="text-yellow-400 font-mono font-bold">-</span></span>
@@ -384,7 +401,7 @@
 
 
             <!-- TETAPAN SEKOLAH (komersial) -->
-            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokTetapanSekolah">
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokTetapanSekolah">
                 <h3 class="text-xs font-black text-cyan-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Tetapan Sekolah</h3>
                 <p class="text-[11px] text-slate-400 mb-4">Nama, kod, logo, warna tema dan no. telefon admin portal sekolah ini. Simpan untuk dipakai pada tajuk, bar atas dan banner semua pengguna.</p>
                 <div class="grid-tetapan-sekolah">
@@ -410,7 +427,7 @@
             </div>
 
             <!-- TUKAR KATA LALUAN MASTER ADMIN -->
-            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokTukarKodMaster">
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokTukarKodMaster">
                 <h3 class="text-xs font-black text-rose-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Tukar Kata Laluan Master Admin</h3>
                 <p class="text-[11px] text-slate-400 mb-4">Kata laluan Master Admin sekolah ini unik dan boleh ditukar sendiri di sini. Jika terlupa kemudian hari, hubungi pemilik sistem — pemilik boleh lihat dan reset kata laluan ini dari panel kawalan pemilik.</p>
                 <div class="grid-tetapan-sekolah">
@@ -422,7 +439,7 @@
             </div>
 
             <!-- PENGIRAAN MARKAH -->
-            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokMarkah">
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokMarkah">
                 <h3 class="text-xs font-black text-amber-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Pengiraan Markah (Point)</h3>
                 <p class="text-[11px] text-slate-400 mb-4">Aspek yang dinilai pada papan pendahulu dan markah terkumpul guru. Edit point setiap aspek, kemudian tekan SIMPAN TETAPAN MARKAH.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="senaraiAspekMarkah">
@@ -440,7 +457,7 @@
             </div>
 
             <!-- PENDAFTARAN MENUNGGU KELULUSAN -->
-            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-amber-600 shadow-inner" id="blokPendaftaranMenunggu">
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-amber-600 shadow-inner blok-master" id="blokPendaftaranMenunggu">
                 <h3 class="text-xs font-black text-amber-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Pendaftaran Menunggu Kelulusan <span id="lencanaMenunggu" class="lencana-menunggu hidden">0</span></h3>
                 <p class="text-[11px] text-slate-400 mb-4">Guru baharu yang mendaftar melalui tab DAFTAR menunggu kelulusan anda di sini. Semak nama penuh dan emel mereka — jika ada amaran <b>mungkin orang sama</b>, sahkan dahulu guru itu bukan akaun pendua sebelum lulus. Selepas lulus, tag emel mereka ke kumpulan yang betul. Jangan lulus akaun kedua bagi guru yang sama; guna fungsi Tukar Emel atau Gabung Akaun dalam Senarai Pengguna.</p>
                 <div id="senaraiMenunggu" class="space-y-2">
@@ -449,28 +466,28 @@
             </div>
 
             <!-- SENARAI USER -->
-            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner">
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokPengguna">
                 <h3 class="text-xs font-black text-blue-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Senarai Pengguna (Emel)</h3>
                 <div id="masterUserList" class="space-y-2 h-64 overflow-auto custom-scrollbar">
                     <p class="text-xs text-slate-500 animate-pulse">Memuatkan data pengguna...</p>
                 </div>
             </div>
 
-            <div class="mb-10">
+            <div class="mb-10 blok-master" id="blokKumpulanBerdaftar">
                 <h3 class="text-xs font-black text-slate-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Kumpulan Berdaftar</h3>
                 <div id="masterGroupList" class="space-y-3">
                     <p class="text-xs text-slate-500 animate-pulse">Memuatkan data dari pangkalan data...</p>
                 </div>
             </div>
             
-            <div class="mb-10">
-                 <h3 class="text-xs font-black text-yellow-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Global Leaderboard</h3>
+            <div class="mb-10 blok-master" id="blokPapanPendahuluMaster">
+                 <h3 class="text-xs font-black text-yellow-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Papan Pendahulu</h3>
                  <div id="masterStatsList" class="space-y-2 bg-slate-800 p-4 rounded-xl h-48 overflow-auto border border-slate-700">
                      <p class="text-xs text-slate-500 italic">Sila tunggu...</p>
                  </div>
             </div>
 
-            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-inner">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-inner blok-master" id="blokBorangKumpulan">
                 <h3 id="masterFormTitle" class="text-sm font-bold text-green-400 mb-4 flex items-center uppercase tracking-wide"><span class="material-icons text-sm mr-1">add_circle</span> Daftar Kumpulan Baharu</h3>
                 <div class="space-y-4 text-black borang-kumpulan">
                     <input type="hidden" id="mGMode" value="new">
@@ -598,7 +615,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-point1"></script>
+    <script src="app.js?v=20261221-menumaster1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

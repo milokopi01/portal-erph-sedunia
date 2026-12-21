@@ -282,3 +282,9 @@ KELULUSAN PENDAFTARAN — SATU GURU SATU EMEL
 KEMAS KINI KAD SEKOLAH PANEL PEMILIK (2026-12-21):
 - Kad sekolah panel pemilik dimurnikan mesra telefon dan komputer: kepala logo+nama+kod+lencana kemas, maklumat ringkas berlabel, kunci lesen/link sekolah/kata laluan Master dengan butang Salin, ID Sheet dan ID Folder dipendekkan dalam bahagian Maklumat teknikal dengan butang Salin ID, butang tindakan grid sekata sama tinggi (Salin Link/Buka Portal/Edit, Lanjut Lesen/Database/Reset Master, Nyahsekat atau Sekat/Padam).
 - Tiada perubahan Code.gs dalam kemas kini paparan ini; deploy semula tidak diperlukan untuk kad kemas ini.
+
+KEMAS KINI MENU BUTANG MASTER ADMIN (2026-12-21):
+- Panel Master Admin tidak lagi papar semua blok sekali gus. Fungsi diasingkan dalam 10 butang menu besar: Pendaftaran Menunggu (lencana bilangan), Daftar Kumpulan, Senarai Kumpulan, Senarai Pengguna, Pengiraan Markah, Tetapan Sekolah, Info Lesen, Kata Laluan Master, Papan Pendahulu dan Langkah Mula.
+- Tekan butang menu, hanya blok itu dipapar dengan butang KEMBALI KE MENU MASTER. Telefon grid 2 lajur butang besar jari, komputer 3-4 lajur. Blok terakhir kekal selepas refresh sesi Master.
+- Semua fungsi blok kekal sama: kelulusan, tagging, pengguna, kumpulan, point markah, tetapan sekolah dan telefon admin.
+- Tiada perubahan Code.gs dalam kemas kini ini; deploy semula tidak diperlukan untuk menu Master ini.
