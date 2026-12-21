@@ -4,7 +4,7 @@
 // nilai yang dihantar disimpan dalam Script Properties
 // (DB_SHEET_ID / DB_FOLDER_ID) dan mengatasi nilai lalai di bawah.
 const SS_ID = "1H6Rwb9Gi48gA1aLf7hqDxGV_X1AWlOfctaAr5UMFO_s";
-const MAIN_FOLDER_ID = "1UaRu8fInaCWKgvL-Sxbo9UZKpOG4d3KU";
+const MAIN_FOLDER_ID = "1bc2feg3oP4Mac4-RwdBtkyTEmOVGV4fm";
 const SHEET_NAME_USER = "user";
 const SHEET_NAME_GROUPS = "groups";
 const SHEET_NAME_FOLDERS = "Folders"; 
