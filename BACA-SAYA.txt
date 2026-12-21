@@ -1,3 +1,10 @@
+KEMAS KINI TERKINI — POINT MARKAH TIDAK KOSONG (cache ?v=20261221-point1)
+- Punca medan Pengiraan Markah kosong: sesi Master Admin yang dipulihkan membuka panel sebelum semakan lesen selesai, panggilan tetapan markah ditolak senyap, dan medan tiada nilai lalai dalam paparan.
+- Kini nilai lalai asal terpapar serta-merta (Hantar 10, Bintang 5, Refleksi 5, Konsisten 5, Hantar Awal 3), nilai tersimpan pelayan menggantikannya bila sampai, dan data panel dimuat semula selepas lesen aktif.
+- Simpan point berfungsi, medan kosong ditolak dengan amaran (tidak lagi tersimpan 0 senyap), nilai kekal selepas refresh, input nombor mesra telefon.
+- Code.gs tidak diubah dalam pembaikan ini — deploy semula tidak diperlukan untuk point ini. Nota lama kekal: Code.gs versi kelulusan pendaftaran masih perlu deploy New version jika belum dibuat.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — TELEFON-DAHULU v2 (cache ?v=20261221-telefon2)
 - Semua paparan telefon 360/390/430px diaudit semula: portal awam, papan pendahulu, matrik, popup log masuk/daftar/menunggu, Pilih Kumpulan, ruang guru, panel ketua, Master Admin semua blok termasuk Daftar Kumpulan Baharu dan tagging, panel pemilik kad+borang, kod sekolah dan lesen tamat.
 - Placeholder dipendekkan supaya penuh nampak tidak terpotong (cth "Pilih emel (4)", "Cari nama atau emel", "emel@sekolah.edu.my", "Satu emel setiap baris"); panduan pisah koma jadi nota kecil bawah medan.

@@ -914,6 +914,14 @@
             const lesenOk = await initKomersial();
             if (!lesenOk) return;
             kemasKiniHadapan();
+            // Sesi Master yang dipulihkan mungkin membuka panel sebelum
+            // semakan lesen selesai; muat semula data panel selepas lesen
+            // aktif supaya tetapan markah dan data Master tidak kosong.
+            const panelMasterAwal = document.getElementById('masterPanel');
+            if (panelMasterAwal && panelMasterAwal.classList.contains('active-tab')) {
+                if (typeof muatTetapanSekolah === 'function') muatTetapanSekolah();
+                fetchMasterData();
+            }
             const login = document.getElementById('loginSection');
             if (login) new MutationObserver(kemasKiniHadapan)
                 .observe(login, { attributes: true, attributeFilter: ['style'] });
@@ -2313,34 +2321,77 @@
         // ---------- PENGIRAAN MARKAH (Master Admin) ----------
         const MEDAN_MARKAH = { hantar: 'markahHantar', bintang: 'markahBintang',
             refleksi: 'markahRefleksi', konsisten: 'markahKonsisten', awal: 'markahAwal' };
-        async function muatTetapanMarkah() {
+        // Nilai lalai asal app — mesti sama dengan MARKAH_LALAI pelayan.
+        // Medan tidak boleh kosong: jika pelayan belum pernah simpan
+        // tetapan atau panggilan gagal, nilai lalai ini dipaparkan.
+        const MARKAH_LALAI = { hantar: 10, bintang: 5, refleksi: 5,
+            konsisten: 5, awal: 3 };
+        function bersihTetapanMarkah(tetapan) {
+            const hasil = {};
+            Object.keys(MEDAN_MARKAH).forEach(k => {
+                const v = Number(tetapan && tetapan[k]);
+                hasil[k] = (tetapan && tetapan[k] !== '' && tetapan[k] != null &&
+                    isFinite(v) && v >= 0 && v <= 1000) ? v : MARKAH_LALAI[k];
+            });
+            return hasil;
+        }
+        function paparTetapanMarkah(tetapan) {
+            const bersih = bersihTetapanMarkah(tetapan);
+            Object.keys(MEDAN_MARKAH).forEach(k => {
+                const el = document.getElementById(MEDAN_MARKAH[k]);
+                if (el) el.value = bersih[k];
+            });
+            return bersih;
+        }
+        function kunciCacheMarkah() {
+            return 'erph_markah_tetapan_' + String(KOD_SEKOLAH_URL || 'sekolah');
+        }
+        function paparMarkahCacheAtauLalai() {
             try {
+                const cache = JSON.parse(localStorage.getItem(kunciCacheMarkah()) || 'null');
+                if (cache) return paparTetapanMarkah(cache);
+            } catch (e) {}
+            return paparTetapanMarkah(MARKAH_LALAI);
+        }
+        async function muatTetapanMarkah() {
+            // Papar nilai terakhir/lalai serta-merta — jangan kosong
+            // sementara menunggu pelayan atau semakan lesen selesai.
+            paparMarkahCacheAtauLalai();
+            try {
+                // Panel sesi Master boleh terbuka sebelum lesen aktif;
+                // tunggu sebentar dan cuba semula, bukan pulang senyap.
+                for (let cuba = 0; cuba < 40 && !lesenKomersialAktif; cuba++) {
+                    await new Promise(r => setTimeout(r, 500));
+                }
+                if (!lesenKomersialAktif) return;
                 const res = await runAPI('getMarkahTetapan', {});
                 if (!res || res.status !== 'success') return;
-                Object.keys(MEDAN_MARKAH).forEach(k => {
-                    const el = document.getElementById(MEDAN_MARKAH[k]);
-                    if (el && res.tetapan) el.value = res.tetapan[k];
-                });
+                const bersih = paparTetapanMarkah(res.tetapan);
+                try { localStorage.setItem(kunciCacheMarkah(), JSON.stringify(bersih)); } catch (e) {}
                 const st = document.getElementById('statusResetMarkah');
                 if (st && res.resetPada) {
                     st.textContent = 'Markah terakhir direset pada ' +
                         new Date(res.resetPada).toLocaleString('ms-MY') +
                         '. Kiraan point bermula dari masa itu.';
                 }
-            } catch (e) {}
+            } catch (e) { paparMarkahCacheAtauLalai(); }
         }
         async function simpanTetapanMarkah() {
             const tetapan = {};
             for (const k of Object.keys(MEDAN_MARKAH)) {
-                const v = Number(document.getElementById(MEDAN_MARKAH[k]).value);
-                if (!isFinite(v) || v < 0 || v > 1000) {
-                    return Swal.fire('Semak Point', 'Point mesti nombor 0 hingga 1000.', 'warning');
+                const medan = document.getElementById(MEDAN_MARKAH[k]);
+                const teks = String(medan && medan.value != null ? medan.value : '').trim();
+                const v = Number(teks);
+                if (teks === '' || !isFinite(v) || v < 0 || v > 1000) {
+                    return Swal.fire('Semak Point', 'Point mesti nombor 0 hingga 1000 dan tidak boleh kosong.', 'warning');
                 }
                 tetapan[k] = v;
             }
             const res = await runAPI('setMarkahTetapan',
                 { tetapan: tetapan, masterCode: window.masterCodeSession || '' });
             if (res && res.status === 'success') {
+                const bersih = paparTetapanMarkah(res.tetapan || tetapan);
+                try { localStorage.setItem(kunciCacheMarkah(), JSON.stringify(bersih)); } catch (e) {}
                 Swal.fire('Berjaya', 'Tetapan markah disimpan. Papan pendahulu kini guna point baharu.', 'success');
                 muatLeaderboardAwam();
             } else {

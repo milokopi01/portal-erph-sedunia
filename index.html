@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-telefon2">
+    <link rel="stylesheet" href="style.css?v=20261221-point1">
 </head>
 <body class="tema-korporat">
 
@@ -426,11 +426,11 @@
                 <h3 class="text-xs font-black text-amber-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Pengiraan Markah (Point)</h3>
                 <p class="text-[11px] text-slate-400 mb-4">Aspek yang dinilai pada papan pendahulu dan markah terkumpul guru. Edit point setiap aspek, kemudian tekan SIMPAN TETAPAN MARKAH.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="senaraiAspekMarkah">
-                    <label class="aspek-markah"><span><b>1. Hantar RPH</b><small>Setiap fail RPH dihantar</small></span><input type="number" min="0" max="1000" step="1" id="markahHantar"><em>point</em></label>
-                    <label class="aspek-markah"><span><b>2. Bintang Ketua</b><small>Setiap bintang penilaian ketua (1–5)</small></span><input type="number" min="0" max="1000" step="1" id="markahBintang"><em>point</em></label>
-                    <label class="aspek-markah"><span><b>3. Refleksi Guru</b><small>Refleksi ditulis pada fail</small></span><input type="number" min="0" max="1000" step="1" id="markahRefleksi"><em>point</em></label>
-                    <label class="aspek-markah"><span><b>4. Konsisten Mingguan</b><small>Bonus setiap minggu ada hantaran</small></span><input type="number" min="0" max="1000" step="1" id="markahKonsisten"><em>point</em></label>
-                    <label class="aspek-markah"><span><b>5. Hantar Awal</b><small>Bonus hantar Isnin–Selasa</small></span><input type="number" min="0" max="1000" step="1" id="markahAwal"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>1. Hantar RPH</b><small>Setiap fail RPH dihantar</small></span><input type="number" min="0" max="1000" step="1" id="markahHantar" value="10" inputmode="numeric" pattern="[0-9]*" aria-label="Point markahHantar"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>2. Bintang Ketua</b><small>Setiap bintang penilaian ketua (1–5)</small></span><input type="number" min="0" max="1000" step="1" id="markahBintang" value="5" inputmode="numeric" pattern="[0-9]*" aria-label="Point markahBintang"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>3. Refleksi Guru</b><small>Refleksi ditulis pada fail</small></span><input type="number" min="0" max="1000" step="1" id="markahRefleksi" value="5" inputmode="numeric" pattern="[0-9]*" aria-label="Point markahRefleksi"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>4. Konsisten Mingguan</b><small>Bonus setiap minggu ada hantaran</small></span><input type="number" min="0" max="1000" step="1" id="markahKonsisten" value="5" inputmode="numeric" pattern="[0-9]*" aria-label="Point markahKonsisten"><em>point</em></label>
+                    <label class="aspek-markah"><span><b>5. Hantar Awal</b><small>Bonus hantar Isnin–Selasa</small></span><input type="number" min="0" max="1000" step="1" id="markahAwal" value="3" inputmode="numeric" pattern="[0-9]*" aria-label="Point markahAwal"><em>point</em></label>
                 </div>
                 <div class="flex flex-wrap gap-2 mt-4">
                     <button type="button" onclick="simpanTetapanMarkah()" class="btn-simpan-markah">SIMPAN TETAPAN MARKAH</button>
@@ -598,7 +598,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-telefon2"></script>
+    <script src="app.js?v=20261221-point1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">
