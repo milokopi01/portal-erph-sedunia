@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-kelulusan1">
+    <link rel="stylesheet" href="style.css?v=20261221-sahdaftar1">
 </head>
 <body class="tema-korporat">
 
@@ -386,7 +386,7 @@
             <!-- TETAPAN SEKOLAH (komersial) -->
             <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner" id="blokTetapanSekolah">
                 <h3 class="text-xs font-black text-cyan-400 mb-1 border-b border-slate-700 pb-2 uppercase tracking-widest">Tetapan Sekolah</h3>
-                <p class="text-[11px] text-slate-400 mb-4">Nama, kod, logo dan warna tema portal sekolah ini. Simpan untuk dipakai pada tajuk, bar atas dan banner semua pengguna.</p>
+                <p class="text-[11px] text-slate-400 mb-4">Nama, kod, logo, warna tema dan no. telefon admin portal sekolah ini. Simpan untuk dipakai pada tajuk, bar atas dan banner semua pengguna.</p>
                 <div class="grid-tetapan-sekolah">
                     <label>Nama Sekolah<input type="text" id="tetapanNamaSekolah" placeholder="Contoh: SK SUNGAI ULAR" oninput="pratontonTetapanSekolah()"></label>
                     <label>Kod Sekolah<input type="text" id="tetapanKodSekolah" placeholder="Contoh: KBA5018" oninput="pratontonTetapanSekolah()"></label>
@@ -400,6 +400,7 @@
                         <small class="status-logo-tetapan" id="statusLogoTetapan">PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.</small>
                     </div>
                     <label>Warna Tema<input type="color" id="tetapanWarnaSekolah" value="#1D4ED8" oninput="pratontonTetapanSekolah()"></label>
+                    <label>No. Telefon Admin (WhatsApp)<input type="tel" id="tetapanTelefonAdmin" placeholder="Contoh: 011-1066 1077" autocomplete="tel"><small style="display:block;margin-top:6px;color:#94a3b8;font-weight:600">Jika diisi, guru yang menunggu kelulusan pendaftaran nampak butang WASAP ADMIN SEKOLAH dengan ayat sopan siap isi. Kosongkan jika tidak mahu dipapar.</small></label>
                 </div>
                 <div class="pratonton-sekolah" id="pratontonSekolah">
                     <span class="pratonton-logo" id="pratontonLogoSekolah"><span class="material-icons">school</span></span>
@@ -596,7 +597,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-kelulusan1"></script>
+    <script src="app.js?v=20261221-sahdaftar1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

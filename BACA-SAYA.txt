@@ -1,6 +1,30 @@
 eRPH KOMERSIAL — SATU APPS SCRIPT UNTUK SEMUA SEKOLAH
 =====================================================
 
+KEMAS KINI TERKINI — PENGESAHAN PENDAFTARAN WAJIB
+------------------------------------------------
+- Pendaftaran baharu SENTIASA menunggu pengesahan Master Admin
+  sekolah dahulu, walaupun emel guru sudah ditag dalam
+  kumpulan. Tagging bukan kelulusan.
+- Selepas daftar, guru nampak mesej terima kasih dan diminta
+  maklumkan kepada admin portal eRPH sekolah mereka. Selagi
+  belum diluluskan, guru disekat masuk ruang kerja dan
+  menghantar/menyemak RPH di frontend dan pelayan.
+- Master Admin boleh set No. Telefon Admin (WhatsApp) dalam
+  Tetapan Sekolah. Jika diisi, guru menunggu nampak butang
+  WASAP ADMIN SEKOLAH dengan ayat sopan siap isi (nama penuh,
+  emel dan nama sekolah). Jika kosong, butang tidak dipapar.
+- Rekod baharu yang terlepas AKTIF tanpa cap masa diluluskan
+  akan kembali MENUNGGU dan muncul dalam senarai kelulusan
+  Master Admin untuk disahkan. Pengguna lama sebelum aliran
+  kelulusan kekal aktif.
+- WAJIB: tampal Code.gs terkini dalam Apps Script dan deploy
+  New version pada deployment sedia ada supaya sekatan pelayan
+  berkuat kuasa. API_URL baris 5 index.html sudah kekal nilai
+  live sedia ada — jangan kosongkan.
+- Zip ini dipaparkan di chat dahulu. Jangan publish GitHub
+  sehingga pemilik kata publish.
+
 STRUKTUR PAKEJ
 --------------
   index.html        Portal sekolah (upload GitHub).

@@ -122,6 +122,21 @@ var TAB_TEMPLAT_DATABASE = [
  * Semak lesen sesebuah sekolah berdasarkan kod sekolah.
  * data: { kod: "KODSEKOLAH" }  (kodSekolah juga diterima)
  */
+function normalTelefonAdmin_(nilai) {
+  var mentah = String(nilai || "").trim();
+  if (!mentah) return "";
+  if (/[A-Za-z]/.test(mentah)) return null;
+  var digit = mentah.replace(/\D/g, "");
+  if (digit.indexOf("00") === 0) digit = digit.slice(2);
+  if (digit.charAt(0) === "0") digit = "60" + digit.slice(1);
+  if (!/^\d{8,15}$/.test(digit)) return null;
+  if (digit.indexOf("60") === 0 && !/^60\d{8,10}$/.test(digit)) return null;
+  return digit;
+}
+function telefonAdminSemasa_() {
+  var r = (typeof KONTEKS_SEKOLAH !== "undefined" && KONTEKS_SEKOLAH && KONTEKS_SEKOLAH.rekod) || {};
+  return normalTelefonAdmin_(r.telefon) || "";
+}
 function semakLesen_(data) {
   var kod = normalKod_(data.kod || data.kodSekolah);
   if (!kod) {
@@ -178,6 +193,7 @@ function semakLesen_(data) {
     logoUrl: rekod.logoUrl,
     warnaTema: rekod.warnaTema,
     sumberDatabase: rekod.sumberDatabase || "",
+    telefonAdmin: kiraan.aktif ? (normalTelefonAdmin_(rekod.telefon) || "") : "",
     tarikhTamat: rekod.tarikhTamat,
     bakiHari: kiraan.bakiHari,
     mesej: mesej
@@ -1293,7 +1309,9 @@ function verifyUserLogin(email, password) {
     if (!validUser) return { found: false, message: "Emel tidak berdaftar." };
     if (validUser.status === "MENUNGGU") return { found: true, menunggu: true,
       statusPengguna: "MENUNGGU", name: validUser.name, email: validUser.email, groups: [],
-      message: "Pendaftaran anda masih menunggu kelulusan pentadbir sekolah." };
+      telefonAdmin: telefonAdminSemasa_(),
+      namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
+      message: "Terima kasih. Pendaftaran anda telah diterima dan menunggu pengesahan admin portal eRPH sekolah anda." };
     if (validUser.status === "DITOLAK") return { found: true, ditolak: true,
       statusPengguna: "DITOLAK", name: validUser.name, email: validUser.email, groups: [],
       message: "Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi pentadbir sekolah." };
@@ -1351,7 +1369,9 @@ function registerUserToDrive(data) {
       status: "success",
       menunggu: true,
       statusPengguna: "MENUNGGU",
-      message: "Pendaftaran diterima. Pendaftaran anda menunggu kelulusan pentadbir sekolah.",
+      telefonAdmin: telefonAdminSemasa_(),
+      namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
+      message: "Terima kasih. Pendaftaran anda telah diterima dan menunggu pengesahan admin portal eRPH sekolah anda.",
       name: nama,
       email: inputEmail,
       groups: []
@@ -2106,15 +2126,24 @@ function backendEditNamaPengguna(data) {
 // hanya Master Admin sekolah boleh lulus/tolak. Tiada auto
 // gabung dan tiada auto tag kumpulan.
 // ============================================================
+var MASA_KELULUSAN_WAJIB = new Date("2026-12-21T06:30:00Z").getTime();
 function statusPenggunaBaris_(baris) {
   const v = String((baris && baris[7]) || "").trim().toUpperCase();
   if (v === "MENUNGGU" || v === "DITOLAK") return v;
+  // Rekod dicipta selepas kelulusan diwajibkan tetapi tiada cap
+  // masa diluluskan (kolum I) dianggap MENUNGGU — termasuk rekod
+  // yang terlepas aktif kerana emel ditag awal / backend lama.
+  const dicipta = baris && baris[0] ? new Date(baris[0]).getTime() : 0;
+  const diluluskan = baris && baris[8] ? new Date(baris[8]).getTime() : 0;
+  if (dicipta > MASA_KELULUSAN_WAJIB && !diluluskan) return "MENUNGGU";
   return "AKTIF";
 }
 function pastikanKolumStatus_(sheet) {
   try {
     if (sheet && String(sheet.getRange(1, 8).getValue() || "").trim() === "")
       sheet.getRange(1, 8).setValue("Status");
+    if (sheet && String(sheet.getRange(1, 9).getValue() || "").trim() === "")
+      sheet.getRange(1, 9).setValue("DiluluskanPada");
   } catch (e) {}
 }
 function cariBarisPengguna_(rows, email) {
@@ -2155,6 +2184,7 @@ function backendLuluskanPengguna(data) {
     if (i < 0) return { status: "error", message: "Pengguna tidak dijumpai." };
     pastikanKolumStatus_(sheet);
     sheet.getRange(i + 1, 8).setValue("AKTIF");
+    sheet.getRange(i + 1, 9).setValue(new Date());
     naikkanVersiCache_();
     return { status: "success", email: email,
       name: String(rows[i][1] || ""),
@@ -2265,8 +2295,10 @@ function backendGabungAkaun(data) {
     const statusUtama = statusPenggunaBaris_(rows[iUtama]);
     const statusPendua = statusPenggunaBaris_(rows[iPendua]);
     pastikanKolumStatus_(sheet);
-    if (statusUtama !== "AKTIF" && statusPendua === "AKTIF")
+    if (statusUtama !== "AKTIF" && statusPendua === "AKTIF") {
       sheet.getRange(iUtama + 1, 8).setValue("AKTIF");
+      sheet.getRange(iUtama + 1, 9).setValue(rows[iPendua][8] || new Date(2025, 0, 1));
+    }
     // AiUrl pendua dipindah jika utama tiada.
     if (!String(rows[iUtama][6] || "").trim() && String(rows[iPendua][6] || "").trim())
       sheet.getRange(iUtama + 1, 7).setValue(String(rows[iPendua][6]).trim());
@@ -2300,8 +2332,8 @@ function backendGabungAkaun(data) {
 // Pendaftaran baharu (tab DAFTAR + nama penuh) masuk MENUNGGU
 // kelulusan pentadbir. Log masuk terus emel belum berdaftar
 // diarahkan daftar, tidak auto-cipta akaun aktif senyap.
-// Pengecualian: emel yang pentadbir sudah tag awal dalam kumpulan
-// dianggap diluluskan pentadbir dan terus AKTIF.
+// Tagging kumpulan BUKAN kelulusan: emel ditag awal pun tetap
+// MENUNGGU sehingga Master Admin sekolah meluluskan.
 function backendGoogleLogin(data) {
   try {
     const email = String((data && data.email) || "").trim().toLowerCase();
@@ -2352,7 +2384,7 @@ function backendGoogleLogin(data) {
 
     if (barisPengguna < 0) {
       // Emel belum berdaftar.
-      if (!namaPenuh && groups.length === 0) {
+      if (!namaPenuh) {
         // Log masuk terus tanpa daftar: arah ke pendaftaran nama
         // penuh, jangan auto-cipta akaun aktif senyap.
         return { found: false, belumDaftar: true, email: email,
@@ -2361,12 +2393,12 @@ function backendGoogleLogin(data) {
             "tab DAFTAR dengan nama penuh anda. Guna SATU emel sahaja " +
             "untuk portal ini." };
       }
-      // Daftar melalui tab DAFTAR masuk MENUNGGU kelulusan pentadbir.
-      // Emel yang pentadbir sudah tag awal dalam kumpulan terus AKTIF.
+      // Daftar melalui tab DAFTAR SENTIASA masuk MENUNGGU kelulusan
+      // pentadbir, walaupun emel sudah ditag dalam kumpulan.
       const sheetUser = getSheetSafe(SHEET_NAME_USER,
         ["Timestamp", "Nama", "Email", "Password", "Role", "Group", "AiUrl", "Status"]);
       pastikanKolumStatus_(sheetUser);
-      const statusBaharu = groups.length > 0 ? "AKTIF" : "MENUNGGU";
+      const statusBaharu = "MENUNGGU";
       sheetUser.appendRow([new Date(), namaPenuh || namaGoogle || email,
         email, "", "GURU", "PENDING", "", statusBaharu]);
       naikkanVersiCache_();
@@ -2375,22 +2407,25 @@ function backendGoogleLogin(data) {
         return { found: true, baruDaftar: true, menunggu: true,
           statusPengguna: "MENUNGGU", name: namaBaharu, email: email,
           groups: [],
-          message: "Pendaftaran anda diterima dan menunggu kelulusan pentadbir sekolah." };
+          telefonAdmin: telefonAdminSemasa_(),
+          namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
+          message: "Terima kasih. Pendaftaran anda telah diterima dan menunggu pengesahan admin portal eRPH sekolah anda." };
       }
-      return { found: true, baruDaftar: true, statusPengguna: "AKTIF",
-        perluNamaPenuh: namaBaharu.toLowerCase() === email,
-        name: namaBaharu, email: email, groups: groups };
     }
 
     // Pengguna sedia ada.
     if (statusPg === "MENUNGGU") {
       return { found: true, menunggu: true, statusPengguna: "MENUNGGU",
         name: namaDaftar || namaGoogle || email, email: email, groups: [],
-        message: "Pendaftaran anda masih menunggu kelulusan pentadbir sekolah." };
+        telefonAdmin: telefonAdminSemasa_(),
+      namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
+      message: "Terima kasih. Pendaftaran anda telah diterima dan menunggu pengesahan admin portal eRPH sekolah anda." };
     }
     if (statusPg === "DITOLAK") {
       return { found: true, ditolak: true, statusPengguna: "DITOLAK",
         name: namaDaftar || namaGoogle || email, email: email, groups: [],
+        telefonAdmin: telefonAdminSemasa_(),
+        namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
         message: "Pendaftaran anda telah ditolak oleh pentadbir sekolah. " +
           "Sila hubungi pentadbir sekolah." };
     }
@@ -3094,7 +3129,8 @@ function backendGetTetapanSekolah() {
     namaSekolah: r.namaSekolah || "",
     kodSekolah: r.kodSekolah || "",
     logoUrl: r.logoUrl || "",
-    warnaTema: r.warnaTema || ""
+    warnaTema: r.warnaTema || "",
+    telefonAdmin: normalTelefonAdmin_(r.telefon) || ""
   } };
 }
 function backendSimpanTetapanSekolah(data) {
@@ -3109,6 +3145,10 @@ function backendSimpanTetapanSekolah(data) {
     if (warnaTema && !/^#[0-9a-fA-F]{6}$/.test(warnaTema)) {
       return { status: "error", message: "Format warna tema tidak sah. Guna #RRGGBB." };
     }
+    const telefonAdmin = normalTelefonAdmin_(t.telefonAdmin);
+    if (telefonAdmin === null) {
+      return { status: "error", message: "Format No. Telefon Admin tidak sah. Contoh: 011-1066 1077 atau +601110661077." };
+    }
     const rekod = rekodSemasa_();
     const logoUrlLama = rekod.logoUrl || "";
     let logoBaharu;
@@ -3117,12 +3157,14 @@ function backendSimpanTetapanSekolah(data) {
     rekod.namaSekolah = namaSekolah;
     rekod.logoUrl = logoBaharu;
     rekod.warnaTema = warnaTema;
+    rekod.telefon = telefonAdmin;
     rekod.dikemasKiniPada = masaSekarang_();
     tulisRekodPadaBaris_(KONTEKS_SEKOLAH.baris, rekod);
     buangLogoDriveLama_(logoUrlLama, rekod.logoUrl);
     return { status: "success", message: "Tetapan sekolah disimpan.", tetapan: {
       namaSekolah: rekod.namaSekolah, kodSekolah: rekod.kodSekolah,
-      logoUrl: rekod.logoUrl, warnaTema: rekod.warnaTema } };
+      logoUrl: rekod.logoUrl, warnaTema: rekod.warnaTema,
+      telefonAdmin: rekod.telefon || "" } };
   } catch (e) {
     return { status: "error", message:
       "Tetapan sekolah tidak dapat disimpan. Cuba semula; jika berterusan, hubungi pemilik sistem." };
@@ -3212,6 +3254,33 @@ function jalankanTindakanPemilik_(action, data) {
   throw new Error("Tindakan pemilik tidak dikenali: " + action);
 }
 
+const TINDAKAN_GURU_SEKAT_MENUNGGU = ["upload", "createWeek", "ciptaSemuaFolderMinggu",
+  "saveGroup", "getAdminSubmissionsData", "getTeacherFiles", "rateStar",
+  "saveComment", "updateGroup", "deleteGroup", "reorderWeeks", "getPDFContent",
+  "updatePDF", "renameWeek", "deleteWeek", "deleteFile", "saveReflection",
+  "saveStickyNote", "clearStickyNote", "getMyGroups", "getMyAiUrl", "setMyAiUrl",
+  "getWeeks", "getThumbnails"];
+function sekatanPenggunaMenunggu_(action, data) {
+  if (TINDAKAN_GURU_SEKAT_MENUNGGU.indexOf(action) === -1) return null;
+  if (sahkanMasterData_(data)) return null;
+  const email = String((data && (data.email || data.userEmail || data.teacherEmail ||
+    data.adminEmail)) || "").trim().toLowerCase();
+  if (!email && !(data && data.userName)) return null;
+  const status = statusPenggunaUntukUpload_({ email: email, userName: data && data.userName });
+  // statusPenggunaUntukUpload pulang AKTIF jika tidak jumpa; sahkan wujud
+  const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+  const rows = sheet ? sheet.getDataRange().getValues() : [];
+  const wujud = email ? cariBarisPengguna_(rows, email) >= 0 :
+    rows.some(function (r, i) { return i > 0 && String(r[1] || "").trim().toLowerCase() ===
+      String(data.userName || "").trim().toLowerCase(); });
+  if (!wujud || status === "AKTIF") return null;
+  return { status: "error", menunggu: status === "MENUNGGU", ditolak: status === "DITOLAK",
+    statusPengguna: status, telefonAdmin: telefonAdminSemasa_(),
+    namaSekolah: (rekodSemasa_() || {}).namaSekolah || "",
+    message: status === "DITOLAK"
+      ? "Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi admin portal eRPH sekolah anda."
+      : "Terima kasih. Pendaftaran anda masih menunggu pengesahan admin portal eRPH sekolah anda. Akaun akan aktif selepas diluluskan." };
+}
 function jalankanTindakanSekolah_(action, data, req) {
   const kod = normalKod_(data.kodSekolah || data.kod || (req && req.kodSekolah));
   if (!kod) return { status: "error", message: "Kod sekolah tidak diberi." };
@@ -3227,6 +3296,8 @@ function jalankanTindakanSekolah_(action, data, req) {
     if (!databaseSudahSetup_()) {
       return { status: "error", message: MESEJ_SETUP_DATABASE };
     }
+    const sekatan = sekatanPenggunaMenunggu_(action, data);
+    if (sekatan) return sekatan;
     const jalankan = function () { return hantarTindakanSekolah_(action, data); };
     const hasil = TINDAKAN_TULIS_SEKOLAH.indexOf(action) !== -1
       ? denganKunci_(jalankan) : jalankan();

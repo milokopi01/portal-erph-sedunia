@@ -476,6 +476,7 @@
                 const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
                 set('tetapanNamaSekolah', t.namaSekolah);
                 set('tetapanKodSekolah', t.kodSekolah || KOD_SEKOLAH_URL);
+                set('tetapanTelefonAdmin', t.telefonAdmin || '');
                 logoTetapanSemasa = String(t.logoUrl || '').trim();
                 set('tetapanLogoSekolah',
                     logoTetapanSemasa.indexOf('data:image/') === 0 ? '' : logoTetapanSemasa);
@@ -489,8 +490,13 @@
                 namaSekolah: document.getElementById('tetapanNamaSekolah').value.trim(),
                 kodSekolah: document.getElementById('tetapanKodSekolah').value.trim().toUpperCase(),
                 logoUrl: logoTetapanSemasa.trim(),
-                warnaTema: document.getElementById('tetapanWarnaSekolah').value
+                warnaTema: document.getElementById('tetapanWarnaSekolah').value,
+                telefonAdmin: (document.getElementById('tetapanTelefonAdmin') || {}).value || ''
             };
+            tetapan.telefonAdmin = String(tetapan.telefonAdmin).trim();
+            if (tetapan.telefonAdmin && !normalTelefonAdminFrontend(tetapan.telefonAdmin)) {
+                return Swal.fire('Semak Tetapan', 'Format No. Telefon Admin tidak sah. Contoh: 011-1066 1077 atau +601110661077.', 'warning');
+            }
             if (!tetapan.namaSekolah) {
                 return Swal.fire('Semak Tetapan', 'Sila isi nama sekolah dahulu.', 'warning');
             }
@@ -580,6 +586,13 @@
         // Satu laluan masuk untuk log masuk biasa, Google dan auto log masuk
         // selepas daftar: popup berjaya, simpan sesi, terus ke pilihan kumpulan.
         function masukSelepasLogMasuk(res, tajuk, teks) {
+            if (res && (res.menunggu || res.ditolak ||
+                String(res.statusPengguna || '').toUpperCase() === 'MENUNGGU' ||
+                String(res.statusPengguna || '').toUpperCase() === 'DITOLAK')) {
+                try { localStorage.removeItem('erph_session'); } catch (e) {}
+                popupStatusPendaftaran(res);
+                return;
+            }
             Swal.fire({
                 icon: 'success',
                 title: tajuk,
@@ -590,7 +603,8 @@
             user = {
                 name: res.name,
                 email: res.email,
-                groups: res.groups || []
+                groups: res.groups || [],
+                statusPengguna: res.statusPengguna || 'AKTIF'
             };
             simpanSesiPengguna();
             paparIdentitiSesi();
@@ -929,6 +943,15 @@
                 const s = JSON.parse(savedSess);
                 if (s && (s.email || s.ic)) {
                     if (!s.email) s.email = s.ic; delete s.ic;
+                    if (String(s.statusPengguna || '').toUpperCase() === 'MENUNGGU' ||
+                        String(s.statusPengguna || '').toUpperCase() === 'DITOLAK') {
+                        localStorage.removeItem('erph_session');
+                        document.addEventListener("DOMContentLoaded", () =>
+                            popupStatusPendaftaran({ name: s.name, email: s.email,
+                                menunggu: String(s.statusPengguna).toUpperCase() === 'MENUNGGU',
+                                ditolak: String(s.statusPengguna).toUpperCase() === 'DITOLAK' }));
+                        throw new Error('pendaftaran belum diluluskan');
+                    }
                     user = s;
                     document.addEventListener("DOMContentLoaded", () => {
                         paparIdentitiSesi();
@@ -1117,36 +1140,67 @@
         // Pendaftaran menunggu kelulusan / ditolak: papar status jelas,
         // tiada sesi disimpan, belum boleh hantar RPH. Papan pendahulu
         // awam tetap boleh dilihat.
+        function normalTelefonAdminFrontend(nilai) {
+            const mentah = String(nilai || '').trim();
+            if (!mentah || /[A-Za-z]/.test(mentah)) return '';
+            let digit = mentah.replace(/\D/g, '');
+            if (digit.indexOf('00') === 0) digit = digit.slice(2);
+            if (digit.charAt(0) === '0') digit = '60' + digit.slice(1);
+            if (!/^\d{8,15}$/.test(digit)) return '';
+            if (digit.indexOf('60') === 0 && !/^60\d{8,10}$/.test(digit)) return '';
+            return digit;
+        }
+        window.normalTelefonAdminFrontend = normalTelefonAdminFrontend;
         function popupStatusPendaftaran(res) {
             const ditolak = !!(res && res.ditolak);
+            const telefonAdmin = normalTelefonAdminFrontend(
+                (res && res.telefonAdmin) ||
+                (typeof dataLesenKomersial !== 'undefined' && dataLesenKomersial && dataLesenKomersial.telefonAdmin) || '');
+            const namaSekolah = (res && res.namaSekolah) ||
+                (typeof dataLesenKomersial !== 'undefined' && dataLesenKomersial && dataLesenKomersial.namaSekolah) || '';
+            const ayatWasap = 'Assalamualaikum dan salam sejahtera, admin portal eRPH ' +
+                (namaSekolah || 'sekolah') + '. Saya ' + (res.name || '') +
+                ' (' + (res.email || '') + ') baru mendaftar akaun portal eRPH ' +
+                (namaSekolah ? 'bagi ' + namaSekolah + ' ' : '') +
+                'dan mohon pengesahan pendaftaran saya. Terima kasih atas bantuan pihak admin.';
             Swal.fire({
-                icon: ditolak ? 'error' : 'info',
-                title: ditolak ? 'Pendaftaran Ditolak'
-                    : 'Pendaftaran Menunggu Kelulusan',
+                icon: ditolak ? 'error' : 'success',
+                title: ditolak ? 'Pendaftaran Ditolak' : 'Terima Kasih — Pendaftaran Diterima',
                 html: '<div style="text-align:left;line-height:1.65">' +
                     (ditolak
                         ? 'Pendaftaran akaun <b>' + lbEsc(res.email || '') + '</b> telah ' +
                           '<b>ditolak oleh pentadbir sekolah</b>. Anda belum boleh ' +
                           'log masuk atau menghantar RPH.<br><br>Sila hubungi ' +
-                          '<b>pentadbir sekolah</b> anda. Jika anda sudah ada akaun ' +
-                          'dengan emel lain, guna emel asal itu sahaja — setiap guru ' +
-                          'hanya satu emel untuk portal ini.'
-                        : 'Pendaftaran anda' +
-                          (res.baruDaftar ? ' telah diterima dan' : '') +
-                          ' kini <b>menunggu kelulusan pentadbir sekolah</b>.' +
+                          '<b>admin portal eRPH sekolah anda</b> untuk maklumat lanjut. ' +
+                          'Jika anda sudah ada akaun dengan emel lain, guna emel asal ' +
+                          'itu sahaja — setiap guru hanya satu emel untuk portal ini.'
+                        : 'Terima kasih, <b>' + lbEsc(res.name || '') + '</b>. Pendaftaran anda ' +
+                          'telah diterima dan kini <b>menunggu pengesahan admin portal eRPH sekolah anda</b>.' +
                           '<br><br>Nama: <b>' + lbEsc(res.name || '') + '</b><br>' +
-                          'Emel: <b>' + lbEsc(res.email || '') + '</b><br><br>' +
-                          'Anda <b>belum boleh menghantar RPH</b> sehingga pentadbir ' +
-                          'meluluskan pendaftaran dan memasukkan emel anda ke ' +
-                          'kumpulan yang betul. Sila maklumkan pentadbir sekolah anda.' +
+                          'Emel: <b>' + lbEsc(res.email || '') + '</b>' +
+                          (namaSekolah ? '<br>Sekolah: <b>' + lbEsc(namaSekolah) + '</b>' : '') +
+                          '<br><br>Sila maklumkan kepada <b>admin portal eRPH sekolah anda</b> ' +
+                          'untuk pengesahan pendaftaran ini. Akaun anda akan aktif selepas ' +
+                          'diluluskan, dan selepas itu barulah anda boleh masuk ruang kerja ' +
+                          'dan menghantar RPH.' +
+                          (telefonAdmin
+                            ? '<br><br>Tekan butang <b>WASAP ADMIN SEKOLAH</b> di bawah untuk ' +
+                              'menghantar mesej sopan yang sudah siap diisi.'
+                            : '') +
                           '<br><br>Kekal guna <b>emel ini sahaja</b> untuk portal ini — ' +
                           'jangan daftar lagi dengan emel lain.') +
                     '</div>',
+                showDenyButton: !ditolak && !!telefonAdmin,
+                denyButtonText: 'WASAP ADMIN SEKOLAH',
+                denyButtonColor: '#16a34a',
                 showCancelButton: true,
                 confirmButtonText: 'LIHAT PAPAN PENDAHULUAN',
                 cancelButtonText: 'TUTUP'
             }).then(function (hasil) {
-                if (hasil && hasil.isConfirmed) tutupPopupLogMasuk(true);
+                if (hasil && hasil.isDenied && telefonAdmin) {
+                    window.open('https://wa.me/' + telefonAdmin + '?text=' +
+                        encodeURIComponent(ayatWasap), '_blank');
+                } else if (hasil && hasil.isConfirmed) tutupPopupLogMasuk(true);
             });
         }
         window.popupStatusPendaftaran = popupStatusPendaftaran;
@@ -1855,7 +1909,7 @@
                             } else if (res && res.error) {
                                 reject(res.error);
                             } else {
-                                reject(typeof res === 'object' ? JSON.stringify(res) : res);
+                                reject(typeof res === 'object' ? (res.message || res.mesej || JSON.stringify(res)) : res);
                             }
                         } catch (e) { reject("Gagal memproses respon server."); }
                     };
