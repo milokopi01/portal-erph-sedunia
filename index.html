@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-tab1">
+    <link rel="stylesheet" href="style.css?v=20261221-kelulusan1">
 </head>
 <body class="tema-korporat">
 
@@ -136,6 +136,12 @@
             <!-- Log masuk Google kekal nampak pada kedua-dua tab -->
             <div id="blokGoogleLogin">
                 <p class="ayat-google-login" id="ayatGoogleLogin">Log masuk dengan akaun Google anda — Gmail biasa atau DELIMa.</p>
+                <div id="blokNamaPenuhDaftar" class="medan-auth hidden">
+                    <label for="namaPenuhDaftar">Nama Penuh <span aria-hidden="true">*</span></label>
+                    <input type="text" id="namaPenuhDaftar" autocomplete="name" maxlength="100"
+                           placeholder="Cth: AHMAD BIN ALI" oninput="semakNamaPenuhDaftar()">
+                    <p class="nota-medan-auth">Isi nama penuh seperti dalam rekod sekolah. Nama ini dipapar pada papan pendahulu dan senarai pengguna.</p>
+                </div>
                 <div id="g_id_onload"
                      data-client_id="1069445355837-u97af72e6kh3olq6hd8tkpq6vboodn7n.apps.googleusercontent.com"
                      data-context="signin"
@@ -143,7 +149,7 @@
                      data-callback="handleCredentialResponse"
                      data-auto_prompt="false">
                 </div>
-                <div class="flex justify-center my-4">
+                <div class="flex justify-center my-4 balut-butang-google">
                     <div class="g_id_signin"
                          data-type="standard"
                          data-shape="pill"
@@ -153,6 +159,8 @@
                          data-logo_alignment="left"
                          data-width="280">
                     </div>
+                    <button type="button" id="lapisNamaPenuh" class="lapis-nama-penuh hidden"
+                            onclick="amaranNamaPenuh()" aria-label="Isi nama penuh dahulu sebelum daftar dengan Google"></button>
                 </div>
                 <div id="notaGoogleGagal" class="nota-google-gagal hidden" role="alert">
                     Butang log masuk Google tidak dapat dimuatkan buat masa ini.
@@ -166,8 +174,15 @@
             </div>
 
             <div id="divSignup" class="hidden">
-                <p class="nota-google-sahaja"><b>Belum berdaftar?</b> Tekan butang <b>Sign in with Google</b> di atas dengan akaun Google anda (Gmail biasa atau DELIMa). Akaun portal anda akan didaftarkan secara automatik menggunakan nama dan emel Google tersebut.</p>
-                <p class="nota-google-sahaja">Selepas daftar, maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.</p>
+                <div class="amaran-satu-emel" role="alert">
+                    <b>Guna SATU emel sahaja untuk portal ini.</b>
+                    Pilih satu akaun Google (Gmail biasa <b>atau</b> DELIMa) dan kekal
+                    dengan emel itu. Jika anda sudah pernah daftar dengan emel lain,
+                    <b>jangan daftar akaun kedua</b> — hubungi pentadbir sekolah
+                    untuk tukar emel akaun sedia ada anda.
+                </div>
+                <p class="nota-google-sahaja"><b>Belum berdaftar?</b> Isi nama penuh di atas, kemudian tekan butang <b>Sign in with Google</b> dengan akaun Google pilihan anda. Pendaftaran anda akan <b>menunggu kelulusan pentadbir sekolah</b> sebelum boleh menghantar RPH.</p>
+                <p class="nota-google-sahaja">Selepas daftar, maklumkan pentadbir sekolah untuk meluluskan pendaftaran dan memasukkan emel anda ke kumpulan yang betul.</p>
             </div>
             <button type="button" onclick="tutupPopupLogMasuk(true)" class="pautan-lihat-dahulu">Lihat papan pendahulu dahulu</button>
             <button type="button" onclick="accessMaster()" class="pautan-master-admin"><span class="material-icons" aria-hidden="true">lock</span> Akses Master Admin</button>
@@ -423,6 +438,15 @@
                 <p class="text-[11px] text-slate-400 mt-3" id="statusResetMarkah">Reset menjadikan semua markah kosong kembali. Fail dan bintang asal tidak dipadam — hanya kiraan point bermula semula.</p>
             </div>
 
+            <!-- PENDAFTARAN MENUNGGU KELULUSAN -->
+            <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-amber-600 shadow-inner" id="blokPendaftaranMenunggu">
+                <h3 class="text-xs font-black text-amber-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Pendaftaran Menunggu Kelulusan <span id="lencanaMenunggu" class="lencana-menunggu hidden">0</span></h3>
+                <p class="text-[11px] text-slate-400 mb-4">Guru baharu yang mendaftar melalui tab DAFTAR menunggu kelulusan anda di sini. Semak nama penuh dan emel mereka — jika ada amaran <b>mungkin orang sama</b>, sahkan dahulu guru itu bukan akaun pendua sebelum lulus. Selepas lulus, tag emel mereka ke kumpulan yang betul. Jangan lulus akaun kedua bagi guru yang sama; guna fungsi Tukar Emel atau Gabung Akaun dalam Senarai Pengguna.</p>
+                <div id="senaraiMenunggu" class="space-y-2">
+                    <p class="text-xs text-slate-500 animate-pulse">Memuatkan pendaftaran menunggu...</p>
+                </div>
+            </div>
+
             <!-- SENARAI USER -->
             <div class="mb-10 bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner">
                 <h3 class="text-xs font-black text-blue-400 mb-3 border-b border-slate-700 pb-2 uppercase tracking-widest">Senarai Pengguna (Emel)</h3>
@@ -572,7 +596,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-tab1"></script>
+    <script src="app.js?v=20261221-kelulusan1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

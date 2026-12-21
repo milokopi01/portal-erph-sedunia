@@ -1281,7 +1281,8 @@ function verifyUserLogin(email, password) {
        let uEmail = String(userData[i][2]).trim().toLowerCase();
        if (uEmail === inputEmail) {
          if (String(userData[i][3]) === String(password)) {
-           validUser = { name: userData[i][1], email: uEmail }; 
+           validUser = { name: userData[i][1], email: uEmail,
+             status: statusPenggunaBaris_(userData[i]) }; 
          } else {
            return { found: false, message: "Kata laluan salah." };
          }
@@ -1290,6 +1291,12 @@ function verifyUserLogin(email, password) {
     }
     
     if (!validUser) return { found: false, message: "Emel tidak berdaftar." };
+    if (validUser.status === "MENUNGGU") return { found: true, menunggu: true,
+      statusPengguna: "MENUNGGU", name: validUser.name, email: validUser.email, groups: [],
+      message: "Pendaftaran anda masih menunggu kelulusan pentadbir sekolah." };
+    if (validUser.status === "DITOLAK") return { found: true, ditolak: true,
+      statusPengguna: "DITOLAK", name: validUser.name, email: validUser.email, groups: [],
+      message: "Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi pentadbir sekolah." };
 
     const groupData = groupSheet ? groupSheet.getDataRange().getValues() : [];
     let accessList = [];
@@ -1336,16 +1343,18 @@ function registerUserToDrive(data) {
         return { status: "error", message: "Emel ini sudah berdaftar. Sila log masuk menggunakan emel dan kata laluan anda." };
       }
     }
-    sheet.appendRow([new Date(), nama, inputEmail, kataLaluan, "GURU", "PENDING"]);
+    sheet.appendRow([new Date(), nama, inputEmail, kataLaluan, "GURU", "PENDING", "", "MENUNGGU"]);
     // Pulangkan objek berstatus success (bukan teks sahaja) supaya frontend
     // papar popup berjaya dan terus auto log masuk. Kumpulan turut
     // dipulangkan jika emel ini sudah ditag Admin sebelum mendaftar.
     return {
       status: "success",
-      message: "Pendaftaran Berjaya!",
+      menunggu: true,
+      statusPengguna: "MENUNGGU",
+      message: "Pendaftaran diterima. Pendaftaran anda menunggu kelulusan pentadbir sekolah.",
       name: nama,
       email: inputEmail,
-      groups: senaraiKumpulanUntuk_(inputEmail)
+      groups: []
     };
   } catch (err) {
     return { status: "error", message: "Gagal mendaftar: " + err.toString() };
@@ -1420,6 +1429,11 @@ function getAvailableWeeks(groupName, role, userName) {
 
 function backendUpload(obj) {
   try {
+    const statusUp = statusPenggunaUntukUpload_(obj);
+    if (statusUp === "MENUNGGU")
+      return "Ralat: Pendaftaran anda masih menunggu kelulusan pentadbir sekolah. Anda belum boleh menghantar RPH.";
+    if (statusUp === "DITOLAK")
+      return "Ralat: Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi pentadbir sekolah.";
     const folderSheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
     const folderData = folderSheet.getDataRange().getValues();
     let targetId = "";
@@ -1872,11 +1886,14 @@ function backendGetAllUsers() {
     const data = sheet.getDataRange().getValues();
     let users = [];
     for(let i=1; i<data.length; i++) {
-      users.push({ 
-        name: data[i][1], 
-        email: data[i][2], 
-        password: data[i][3], 
-        group: data[i][5] 
+      users.push({
+        name: data[i][1],
+        email: data[i][2],
+        password: data[i][3],
+        group: data[i][5],
+        status: statusPenggunaBaris_(data[i]),
+        tarikhDaftar: data[i][0] instanceof Date
+          ? data[i][0].toISOString() : String(data[i][0] || "")
       });
     }
     return { status: "success", data: users };
@@ -1995,28 +2012,305 @@ function backendGetMyGroups(data) {
     const userSheet = getSS().getSheetByName(SHEET_NAME_USER);
     const userData = userSheet ? userSheet.getDataRange().getValues() : [];
     let nama = "";
+    let statusPg = "";
     for (let i = 1; i < userData.length; i++) {
       if (String(userData[i][2] || "").trim().toLowerCase() === email) {
         nama = String(userData[i][1] || "").trim();
+        statusPg = statusPenggunaBaris_(userData[i]);
         break;
       }
     }
-    const groups = senaraiKumpulanUntuk_(email);
-    if (!nama && groups.length === 0) {
+    const groups = statusPg === "AKTIF" ? senaraiKumpulanUntuk_(email) : [];
+    if (!nama && groups.length === 0 && !statusPg) {
       return { status: "error", message: "Emel ini belum berdaftar dalam sistem." };
     }
-    return { status: "success", name: nama || email, email: email, groups: groups };
+    return { status: "success", name: nama || email, email: email,
+      statusPengguna: statusPg || "AKTIF", groups: groups };
   } catch (err) {
     return { status: "error", message: "Ralat menyemak kumpulan: " + err.toString() };
   }
 }
 
+function normalNamaPenuh_(nilai) {
+  return String(nilai || "").trim().replace(/\s+/g, " ");
+}
+function namaPenuhSah_(nilai) {
+  const nama = normalNamaPenuh_(nilai);
+  return nama.length >= 5 && nama.length <= 100 &&
+    !/[<>]/.test(nama) && /[A-Za-z]/.test(nama) ? nama : "";
+}
+function sahkanTokenGoogle_(email, credential) {
+  const res = UrlFetchApp.fetch(
+    "https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(credential),
+    { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return "Token Google tidak sah atau telah tamat. Sila log masuk semula.";
+  const info = JSON.parse(res.getContentText());
+  if (info.aud !== GOOGLE_CLIENT_ID) return "Token Google bukan untuk aplikasi ini.";
+  if (String(info.email || "").trim().toLowerCase() !== email)
+    return "Emel Google tidak sepadan dengan token. Sila log masuk semula.";
+  if (String(info.email_verified) !== "true") return "Emel Google belum disahkan oleh Google.";
+  return "";
+}
+function backendKemasKiniNamaPenuh(data) {
+  try {
+    const email = String((data && data.email) || "").trim().toLowerCase();
+    const nama = namaPenuhSah_(data && data.namaPenuh);
+    if (!emelSah_(email)) return { status: "error", message: "Emel tidak sah." };
+    if (!nama) return { status: "error", message: "Nama penuh sekurang-kurangnya 5 aksara." };
+    const credential = String((data && data.credential) || "").trim();
+    if (!credential) return { status: "error", message: "Sesi Google tidak lengkap. Sila log masuk semula." };
+    const ralatToken = sahkanTokenGoogle_(email, credential);
+    if (ralatToken) return { status: "error", message: ralatToken };
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][2] || "").trim().toLowerCase() === email) {
+        sheet.getRange(i + 1, 2).setValue(nama);
+        return { status: "success", name: nama, email: email };
+      }
+    }
+    return { status: "error", message: "Pengguna tidak dijumpai." };
+  } catch (err) {
+    return { status: "error", message: "Nama penuh tidak dapat disimpan. Cuba semula." };
+  }
+}
+function backendEditNamaPengguna(data) {
+  try {
+    const kod = String((data && data.masterCode) || "").trim();
+    if (!kod || kod !== String(KONTEKS_SEKOLAH.rekod.kodMaster || ""))
+      return { status: "error", message: "Akses Master Admin diperlukan." };
+    const email = String((data && data.email) || "").trim().toLowerCase();
+    const nama = namaPenuhSah_(data && data.namaPenuh);
+    if (!emelSah_(email)) return { status: "error", message: "Emel pengguna tidak sah." };
+    if (!nama) return { status: "error", message: "Nama penuh sekurang-kurangnya 5 aksara." };
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][2] || "").trim().toLowerCase() === email) {
+        sheet.getRange(i + 1, 2).setValue(nama);
+        return { status: "success", name: nama, email: email };
+      }
+    }
+    return { status: "error", message: "Pengguna tidak dijumpai." };
+  } catch (err) {
+    return { status: "error", message: "Nama pengguna tidak dapat disimpan. Cuba semula." };
+  }
+}
+
+
+// ============================================================
+// KELULUSAN PENDAFTARAN (satu guru satu emel)
+// Kolum H tab user = Status: MENUNGGU / AKTIF / DITOLAK.
+// Kosong = pengguna lama sebelum kemas kini ini = AKTIF.
+// Kolum G kekal AiUrl. Pendaftaran baharu masuk MENUNGGU dan
+// hanya Master Admin sekolah boleh lulus/tolak. Tiada auto
+// gabung dan tiada auto tag kumpulan.
+// ============================================================
+function statusPenggunaBaris_(baris) {
+  const v = String((baris && baris[7]) || "").trim().toUpperCase();
+  if (v === "MENUNGGU" || v === "DITOLAK") return v;
+  return "AKTIF";
+}
+function pastikanKolumStatus_(sheet) {
+  try {
+    if (sheet && String(sheet.getRange(1, 8).getValue() || "").trim() === "")
+      sheet.getRange(1, 8).setValue("Status");
+  } catch (e) {}
+}
+function cariBarisPengguna_(rows, email) {
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][2] || "").trim().toLowerCase() === email) return i;
+  }
+  return -1;
+}
+function sahkanMasterData_(data) {
+  const kod = String((data && data.masterCode) || "").trim();
+  return !!kod && !!KONTEKS_SEKOLAH && !!KONTEKS_SEKOLAH.rekod &&
+    kod === String(KONTEKS_SEKOLAH.rekod.kodMaster || "");
+}
+function statusPenggunaUntukUpload_(obj) {
+  try {
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    if (!sheet) return "AKTIF";
+    const rows = sheet.getDataRange().getValues();
+    const email = String((obj && obj.email) || "").trim().toLowerCase();
+    const nama = String((obj && obj.userName) || "").trim().toLowerCase();
+    for (let i = 1; i < rows.length; i++) {
+      const emelBaris = String(rows[i][2] || "").trim().toLowerCase();
+      const namaBaris = String(rows[i][1] || "").trim().toLowerCase();
+      if ((email && emelBaris === email) || (!email && nama && namaBaris === nama))
+        return statusPenggunaBaris_(rows[i]);
+    }
+  } catch (e) {}
+  return "AKTIF";
+}
+function backendLuluskanPengguna(data) {
+  try {
+    if (!sahkanMasterData_(data))
+      return { status: "error", message: "Akses Master Admin diperlukan." };
+    const email = String((data && data.email) || "").trim().toLowerCase();
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    const i = cariBarisPengguna_(rows, email);
+    if (i < 0) return { status: "error", message: "Pengguna tidak dijumpai." };
+    pastikanKolumStatus_(sheet);
+    sheet.getRange(i + 1, 8).setValue("AKTIF");
+    naikkanVersiCache_();
+    return { status: "success", email: email,
+      name: String(rows[i][1] || ""),
+      message: "Pendaftaran diluluskan. Guru ini kini boleh log masuk dan ditag ke kumpulan." };
+  } catch (err) {
+    return { status: "error", message: "Pendaftaran tidak dapat diluluskan. Cuba semula." };
+  }
+}
+function backendTolakPengguna(data) {
+  try {
+    if (!sahkanMasterData_(data))
+      return { status: "error", message: "Akses Master Admin diperlukan." };
+    const email = String((data && data.email) || "").trim().toLowerCase();
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    const i = cariBarisPengguna_(rows, email);
+    if (i < 0) return { status: "error", message: "Pengguna tidak dijumpai." };
+    pastikanKolumStatus_(sheet);
+    sheet.getRange(i + 1, 8).setValue("DITOLAK");
+    naikkanVersiCache_();
+    return { status: "success", email: email,
+      name: String(rows[i][1] || ""),
+      message: "Pendaftaran ditolak. Guru ini tidak boleh log masuk atau menghantar RPH." };
+  } catch (err) {
+    return { status: "error", message: "Pendaftaran tidak dapat ditolak. Cuba semula." };
+  }
+}
+// Ganti emel lama kepada emel baharu dalam senarai admin/ahli semua
+// kumpulan (nyahpendua). Pulangkan bilangan kumpulan disentuh.
+function gantiEmelDalamKumpulan_(emelLama, emelBaharu) {
+  const sheet = getSS().getSheetByName(SHEET_NAME_GROUPS);
+  if (!sheet) return 0;
+  const rows = sheet.getDataRange().getValues();
+  let disentuh = 0;
+  const gantiSenarai = function (nilai) {
+    const asal = String(nilai || "").split(",").map(s => s.trim()).filter(Boolean);
+    let berubah = false;
+    const hasil = [];
+    asal.forEach(function (e) {
+      const g = e.toLowerCase() === emelLama ? emelBaharu : e.toLowerCase();
+      if (g !== e.toLowerCase()) berubah = true;
+      if (!hasil.includes(g)) hasil.push(g);
+      else berubah = true;
+    });
+    return { teks: hasil.join(", "), berubah: berubah };
+  };
+  for (let i = 1; i < rows.length; i++) {
+    const admin = gantiSenarai(rows[i][1]);
+    const ahli = gantiSenarai(rows[i][3]);
+    if (admin.berubah) sheet.getRange(i + 1, 2).setValue(admin.teks);
+    if (ahli.berubah) sheet.getRange(i + 1, 4).setValue(ahli.teks);
+    if (admin.berubah || ahli.berubah) disentuh++;
+  }
+  return disentuh;
+}
+function backendTukarEmelPengguna(data) {
+  try {
+    if (!sahkanMasterData_(data))
+      return { status: "error", message: "Akses Master Admin diperlukan." };
+    const lama = String((data && data.emailLama) || "").trim().toLowerCase();
+    const baharu = String((data && data.emailBaharu) || "").trim().toLowerCase();
+    if (!emelSah_(lama) || !emelSah_(baharu))
+      return { status: "error", message: "Emel lama atau emel baharu tidak sah." };
+    if (lama === baharu)
+      return { status: "error", message: "Emel baharu sama dengan emel semasa." };
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    const iLama = cariBarisPengguna_(rows, lama);
+    if (iLama < 0) return { status: "error", message: "Pengguna tidak dijumpai." };
+    const iBaharu = cariBarisPengguna_(rows, baharu);
+    if (iBaharu >= 0) return { status: "error", kod: "EMEL_SUDAH_ADA",
+      namaSediaAda: String(rows[iBaharu][1] || ""),
+      message: "Emel baharu itu sudah ada akaun lain (" +
+        String(rows[iBaharu][1] || baharu) + "). Gabungkan akaun pendua itu " +
+        "ke akaun utama ini, atau guna emel lain." };
+    sheet.getRange(iLama + 1, 3).setValue(baharu);
+    const kumpulan = gantiEmelDalamKumpulan_(lama, baharu);
+    naikkanVersiCache_();
+    return { status: "success", emailLama: lama, emailBaharu: baharu,
+      name: String(rows[iLama][1] || ""), kumpulanDisentuh: kumpulan,
+      message: "Emel berjaya ditukar. Rekod, markah, fail dan kumpulan kekal " +
+        "pada akaun yang sama. Guru ini mesti log masuk dengan emel baharu." };
+  } catch (err) {
+    return { status: "error", message: "Emel tidak dapat ditukar. Cuba semula." };
+  }
+}
+// Gabung akaun pendua ke akaun utama: kumpulan pendua dipindah
+// (emel diganti emel utama), rekod Ratings atas nama pendua ditukar
+// kepada nama utama supaya markah/fail bersatu, baris pendua dibuang.
+// Fail Drive kekal di folder minggu yang sama.
+function backendGabungAkaun(data) {
+  try {
+    if (!sahkanMasterData_(data))
+      return { status: "error", message: "Akses Master Admin diperlukan." };
+    const utama = String((data && data.emailUtama) || "").trim().toLowerCase();
+    const pendua = String((data && data.emailPendua) || "").trim().toLowerCase();
+    if (!emelSah_(utama) || !emelSah_(pendua) || utama === pendua)
+      return { status: "error", message: "Akaun utama dan akaun pendua mesti dua emel berbeza yang sah." };
+    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    const iUtama = cariBarisPengguna_(rows, utama);
+    const iPendua = cariBarisPengguna_(rows, pendua);
+    if (iUtama < 0 || iPendua < 0)
+      return { status: "error", message: "Akaun utama atau akaun pendua tidak dijumpai." };
+    const namaUtama = String(rows[iUtama][1] || "").trim();
+    const namaPendua = String(rows[iPendua][1] || "").trim();
+    // Kekalkan status paling longgar: jika salah satu AKTIF, utama AKTIF.
+    const statusUtama = statusPenggunaBaris_(rows[iUtama]);
+    const statusPendua = statusPenggunaBaris_(rows[iPendua]);
+    pastikanKolumStatus_(sheet);
+    if (statusUtama !== "AKTIF" && statusPendua === "AKTIF")
+      sheet.getRange(iUtama + 1, 8).setValue("AKTIF");
+    // AiUrl pendua dipindah jika utama tiada.
+    if (!String(rows[iUtama][6] || "").trim() && String(rows[iPendua][6] || "").trim())
+      sheet.getRange(iUtama + 1, 7).setValue(String(rows[iPendua][6]).trim());
+    const kumpulan = gantiEmelDalamKumpulan_(pendua, utama);
+    let rekodDipindah = 0;
+    if (namaPendua && namaUtama && namaPendua !== namaUtama) {
+      const rateSheet = getSS().getSheetByName(SHEET_NAME_RATINGS);
+      if (rateSheet) {
+        const rate = rateSheet.getDataRange().getValues();
+        for (let i = 1; i < rate.length; i++) {
+          if (String(rate[i][3] || "").trim() === namaPendua) {
+            rateSheet.getRange(i + 1, 4).setValue(namaUtama);
+            rekodDipindah++;
+          }
+        }
+      }
+    }
+    sheet.deleteRow(iPendua + 1);
+    naikkanVersiCache_();
+    return { status: "success", emailUtama: utama, emailPendua: pendua,
+      name: namaUtama, kumpulanDisentuh: kumpulan, rekodDipindah: rekodDipindah,
+      message: "Akaun pendua berjaya digabungkan ke akaun utama. Markah, fail " +
+        "dan kumpulan kini bersatu pada satu emel sahaja." };
+  } catch (err) {
+    return { status: "error", message: "Akaun tidak dapat digabungkan. Cuba semula." };
+  }
+}
+
 // Log masuk Google: sahkan token Google di pelayan, kemudian
 // semak emel wujud dalam tab user ATAU senarai admin/ahli kumpulan.
+// Pendaftaran baharu (tab DAFTAR + nama penuh) masuk MENUNGGU
+// kelulusan pentadbir. Log masuk terus emel belum berdaftar
+// diarahkan daftar, tidak auto-cipta akaun aktif senyap.
+// Pengecualian: emel yang pentadbir sudah tag awal dalam kumpulan
+// dianggap diluluskan pentadbir dan terus AKTIF.
 function backendGoogleLogin(data) {
   try {
     const email = String((data && data.email) || "").trim().toLowerCase();
     const namaGoogle = String((data && data.name) || "").trim();
+    const namaPenuhMentah = String((data && data.namaPenuh) || "").trim();
+    const namaPenuh = namaPenuhMentah ? namaPenuhSah_(namaPenuhMentah) : "";
+    if (namaPenuhMentah && !namaPenuh) {
+      return { found: false, message: "Nama penuh sekurang-kurangnya 5 aksara. Sila semak nama penuh anda." };
+    }
     const credential = String((data && data.credential) || "").trim();
     if (!email) return { found: false, message: "Emel Google tidak diterima. Sila cuba log masuk semula." };
     if (!credential) return { found: false, message: "Sesi Google tidak lengkap. Sila hard refresh (Ctrl+Shift+R) dan log masuk semula." };
@@ -2040,37 +2334,78 @@ function backendGoogleLogin(data) {
       return { found: false, message: "Emel Google belum disahkan oleh Google." };
     }
 
-    // Cari dalam tab user (kolum C = Email)
+    // Cari dalam tab user (kolum C = Email, kolum H = Status)
     const userSheet = getSS().getSheetByName(SHEET_NAME_USER);
     const userData = userSheet ? userSheet.getDataRange().getValues() : [];
     let namaDaftar = "";
+    let barisPengguna = -1;
+    let statusPg = "";
     for (let i = 1; i < userData.length; i++) {
       if (String(userData[i][2] || "").trim().toLowerCase() === email) {
         namaDaftar = String(userData[i][1] || "").trim();
+        barisPengguna = i + 1;
+        statusPg = statusPenggunaBaris_(userData[i]);
         break;
       }
     }
-
     const groups = senaraiKumpulanUntuk_(email);
 
-    // Daftar wajib melalui Google: akaun Google yang tokennya disahkan
-    // tetapi belum ada dalam tab user didaftarkan automatik (nama+emel
-    // dari Google, tiada kata laluan portal). Tagging kumpulan kekal
-    // kerja pentadbir sekolah — pengguna baharu masuk tanpa kumpulan
-    // sehingga ditag, melainkan emelnya sudah ditag lebih awal.
-    let baruDaftar = false;
-    if (!namaDaftar) {
+    if (barisPengguna < 0) {
+      // Emel belum berdaftar.
+      if (!namaPenuh && groups.length === 0) {
+        // Log masuk terus tanpa daftar: arah ke pendaftaran nama
+        // penuh, jangan auto-cipta akaun aktif senyap.
+        return { found: false, belumDaftar: true, email: email,
+          name: namaGoogle || "",
+          message: "Emel ini belum berdaftar. Sila daftar dahulu melalui " +
+            "tab DAFTAR dengan nama penuh anda. Guna SATU emel sahaja " +
+            "untuk portal ini." };
+      }
+      // Daftar melalui tab DAFTAR masuk MENUNGGU kelulusan pentadbir.
+      // Emel yang pentadbir sudah tag awal dalam kumpulan terus AKTIF.
       const sheetUser = getSheetSafe(SHEET_NAME_USER,
-        ["Timestamp", "Nama", "Email", "Password", "Role", "Group"]);
-      sheetUser.appendRow([new Date(), namaGoogle || email, email, "", "GURU", "PENDING"]);
-      namaDaftar = namaGoogle || email;
-      baruDaftar = true;
+        ["Timestamp", "Nama", "Email", "Password", "Role", "Group", "AiUrl", "Status"]);
+      pastikanKolumStatus_(sheetUser);
+      const statusBaharu = groups.length > 0 ? "AKTIF" : "MENUNGGU";
+      sheetUser.appendRow([new Date(), namaPenuh || namaGoogle || email,
+        email, "", "GURU", "PENDING", "", statusBaharu]);
+      naikkanVersiCache_();
+      const namaBaharu = namaPenuh || namaGoogle || email;
+      if (statusBaharu === "MENUNGGU") {
+        return { found: true, baruDaftar: true, menunggu: true,
+          statusPengguna: "MENUNGGU", name: namaBaharu, email: email,
+          groups: [],
+          message: "Pendaftaran anda diterima dan menunggu kelulusan pentadbir sekolah." };
+      }
+      return { found: true, baruDaftar: true, statusPengguna: "AKTIF",
+        perluNamaPenuh: namaBaharu.toLowerCase() === email,
+        name: namaBaharu, email: email, groups: groups };
     }
 
+    // Pengguna sedia ada.
+    if (statusPg === "MENUNGGU") {
+      return { found: true, menunggu: true, statusPengguna: "MENUNGGU",
+        name: namaDaftar || namaGoogle || email, email: email, groups: [],
+        message: "Pendaftaran anda masih menunggu kelulusan pentadbir sekolah." };
+    }
+    if (statusPg === "DITOLAK") {
+      return { found: true, ditolak: true, statusPengguna: "DITOLAK",
+        name: namaDaftar || namaGoogle || email, email: email, groups: [],
+        message: "Pendaftaran anda telah ditolak oleh pentadbir sekolah. " +
+          "Sila hubungi pentadbir sekolah." };
+    }
+    // AKTIF (termasuk pengguna lama kolum Status kosong).
+    if (namaPenuh && namaPenuh !== namaDaftar) {
+      userSheet.getRange(barisPengguna, 2).setValue(namaPenuh);
+      namaDaftar = namaPenuh;
+    }
+    const namaAkhir = namaDaftar || namaGoogle || email;
     return {
       found: true,
-      baruDaftar: baruDaftar,
-      name: namaDaftar || namaGoogle || email,
+      baruDaftar: false,
+      statusPengguna: "AKTIF",
+      perluNamaPenuh: !namaDaftar || namaDaftar.toLowerCase() === email,
+      name: namaAkhir,
       email: email,
       groups: groups
     };
@@ -2819,14 +3154,16 @@ const TINDAKAN_SEKOLAH = ["login", "signup", "getWeeks", "createWeek", "ciptaSem
   "getPublicChecklist", "getPublicMatrix", "saveStickyNote",
   "clearStickyNote", "getMyGroups", "getMyAiUrl", "setMyAiUrl",
   "getMarkahTetapan", "setMarkahTetapan", "resetMarkah",
-  "getTetapanSekolah", "simpanTetapanSekolah", "sahkanKodMaster",
+  "getTetapanSekolah", "simpanTetapanSekolah", "sahkanKodMaster", "kemasKiniNamaPenuh", "editNamaPengguna",
+  "luluskanPengguna", "tolakPengguna", "tukarEmelPengguna", "gabungAkaun",
   "tukarKodMaster"];
 const TINDAKAN_TULIS_SEKOLAH = ["signup", "createWeek", "ciptaSemuaFolderMinggu", "saveGroup",
   "updateGroup", "deleteGroup", "resetUserPassword", "changePassword",
   "deleteUser", "reorderWeeks", "renameWeek", "deleteWeek", "deleteFile",
   "rateStar", "saveComment", "upload", "saveReflection", "updatePDF",
   "saveStickyNote", "clearStickyNote", "setMyAiUrl", "setMarkahTetapan",
-  "resetMarkah", "simpanTetapanSekolah", "tukarKodMaster"];
+  "resetMarkah", "simpanTetapanSekolah", "tukarKodMaster", "kemasKiniNamaPenuh", "editNamaPengguna", "googleLogin",
+  "luluskanPengguna", "tolakPengguna", "tukarEmelPengguna", "gabungAkaun"];
 
 function doPost(e) {
   let req;
@@ -2924,6 +3261,12 @@ function hantarTindakanSekolah_(action, data) {
     case "changePassword": return backendChangePassword(data.email || data.ic, data.newPass);
     case "deleteUser": return backendDeleteUser(data.email || data.ic);
     case "googleLogin": return backendGoogleLogin(data);
+    case "kemasKiniNamaPenuh": return backendKemasKiniNamaPenuh(data);
+    case "editNamaPengguna": return backendEditNamaPengguna(data);
+    case "luluskanPengguna": return backendLuluskanPengguna(data);
+    case "tolakPengguna": return backendTolakPengguna(data);
+    case "tukarEmelPengguna": return backendTukarEmelPengguna(data);
+    case "gabungAkaun": return backendGabungAkaun(data);
     case "reorderWeeks": return backendReorderWeeks(data);
     case "getPDFContent": return backendGetPDFContent(data);
     case "getThumbnails": return backendGetThumbnails(data);

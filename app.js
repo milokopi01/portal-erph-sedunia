@@ -993,14 +993,26 @@
                 const responsePayload = decodeJwtResponse(response.credential);
                 const email = responsePayload.email;
                 const name = responsePayload.name;
+                const namaPenuh = window.modAuthSemasa === 'signup' ? namaPenuhDaftarSah() : '';
+                if (window.modAuthSemasa === 'signup' && !namaPenuh) {
+                    amaranNamaPenuh();
+                    return;
+                }
+                window.credentialGoogleSemasa = response.credential;
                 
                 showLoading(true, "MENGESAHKAN GOOGLE...");
                 
-                runAPI('googleLogin', { email: email, name: name, credential: response.credential }).then(res => {
+                runAPI('googleLogin', { email: email, name: name, namaPenuh: namaPenuh, credential: response.credential }).then(res => {
                      showLoading(false);
-                     if (res && res.found) {
+                     if (res && res.found && (res.menunggu || res.ditolak)) {
                           rekodLogMasukGoogle(email);
-                          masukSelepasLogMasuk(res, res.baruDaftar ? 'Pendaftaran Berjaya!' : `Selamat Datang, ${res.name}!`, res.baruDaftar ? 'Akaun anda telah didaftarkan secara automatik. Sila maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.' : 'Log masuk Google berjaya.');
+                          popupStatusPendaftaran(res);
+                     } else if (res && res.found) {
+                          rekodLogMasukGoogle(email);
+                          masukSelepasLogMasuk(res, res.baruDaftar ? 'Pendaftaran Diluluskan!' : `Selamat Datang, ${res.name}!`, res.baruDaftar ? 'Akaun anda telah didaftarkan dan diluluskan. Sila maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.' : 'Log masuk Google berjaya.');
+                          if (res.perluNamaPenuh) setTimeout(function(){ mintaNamaPenuhPenggunaLama(res); }, 2750);
+                     } else if (res && res.belumDaftar) {
+                          arahDaftarDahulu(res);
                      } else if (res && res.message) {
                          Swal.fire("Akses Ditolak", res.message, "error");
                      } else {
@@ -1044,14 +1056,133 @@
             location.reload();
         }
 
+        window.modAuthSemasa = 'login';
+        function namaPenuhDaftarSah() {
+            const medan = document.getElementById('namaPenuhDaftar');
+            const nama = medan ? medan.value.trim().replace(/\s+/g, ' ') : '';
+            return nama.length >= 5 && nama.length <= 100 ? nama : '';
+        }
+        function semakNamaPenuhDaftar() {
+            const lapis = document.getElementById('lapisNamaPenuh');
+            if (!lapis) return;
+            const perlu = window.modAuthSemasa === 'signup' && !namaPenuhDaftarSah();
+            lapis.classList.toggle('hidden', !perlu);
+        }
+        window.semakNamaPenuhDaftar = semakNamaPenuhDaftar;
+        function amaranNamaPenuh() {
+            Swal.fire('Nama Penuh Diperlukan',
+                'Sila isi nama penuh anda seperti dalam rekod sekolah (sekurang-kurangnya 5 aksara) sebelum tekan Sign in with Google.',
+                'warning').then(function () {
+                    const medan = document.getElementById('namaPenuhDaftar');
+                    if (medan) medan.focus();
+                });
+        }
+        window.amaranNamaPenuh = amaranNamaPenuh;
+        async function mintaNamaPenuhPenggunaLama(res) {
+            if (!res || !res.perluNamaPenuh) return;
+            const hasil = await Swal.fire({
+                icon: 'info',
+                title: 'Lengkapkan Nama Penuh',
+                html: '<div style="text-align:left;line-height:1.65">Sila isi nama penuh anda seperti dalam rekod sekolah. Nama ini dipapar pada papan pendahulu dan senarai pengguna.</div>',
+                input: 'text',
+                inputPlaceholder: 'Cth: AHMAD BIN ALI',
+                inputAttributes: { maxlength: 100, autocomplete: 'name' },
+                showCancelButton: true,
+                confirmButtonText: 'SIMPAN NAMA',
+                cancelButtonText: 'NANTI',
+                inputValidator: function (nilai) {
+                    const nama = String(nilai || '').trim().replace(/\s+/g, ' ');
+                    if (nama.length < 5) return 'Nama penuh sekurang-kurangnya 5 aksara.';
+                }
+            });
+            if (!hasil.isConfirmed) return; // tidak sekat; diingatkan sesi seterusnya
+            const nama = String(hasil.value || '').trim().replace(/\s+/g, ' ');
+            const simpan = await runAPI('kemasKiniNamaPenuh', {
+                email: res.email, namaPenuh: nama,
+                credential: window.credentialGoogleSemasa || ''
+            });
+            if (simpan && simpan.status === 'success') {
+                user.name = simpan.name || nama;
+                simpanSesiPengguna();
+                paparIdentitiSesi();
+                if (typeof muatLeaderboardAwam === 'function') muatLeaderboardAwam();
+                Swal.fire('Berjaya', 'Nama penuh anda telah disimpan.', 'success');
+            } else {
+                Swal.fire('Tidak Berjaya',
+                    (simpan && simpan.message) || 'Nama penuh tidak dapat disimpan. Cuba semula kemudian.',
+                    'error');
+            }
+        }
+        window.mintaNamaPenuhPenggunaLama = mintaNamaPenuhPenggunaLama;
+        // Pendaftaran menunggu kelulusan / ditolak: papar status jelas,
+        // tiada sesi disimpan, belum boleh hantar RPH. Papan pendahulu
+        // awam tetap boleh dilihat.
+        function popupStatusPendaftaran(res) {
+            const ditolak = !!(res && res.ditolak);
+            Swal.fire({
+                icon: ditolak ? 'error' : 'info',
+                title: ditolak ? 'Pendaftaran Ditolak'
+                    : 'Pendaftaran Menunggu Kelulusan',
+                html: '<div style="text-align:left;line-height:1.65">' +
+                    (ditolak
+                        ? 'Pendaftaran akaun <b>' + lbEsc(res.email || '') + '</b> telah ' +
+                          '<b>ditolak oleh pentadbir sekolah</b>. Anda belum boleh ' +
+                          'log masuk atau menghantar RPH.<br><br>Sila hubungi ' +
+                          '<b>pentadbir sekolah</b> anda. Jika anda sudah ada akaun ' +
+                          'dengan emel lain, guna emel asal itu sahaja — setiap guru ' +
+                          'hanya satu emel untuk portal ini.'
+                        : 'Pendaftaran anda' +
+                          (res.baruDaftar ? ' telah diterima dan' : '') +
+                          ' kini <b>menunggu kelulusan pentadbir sekolah</b>.' +
+                          '<br><br>Nama: <b>' + lbEsc(res.name || '') + '</b><br>' +
+                          'Emel: <b>' + lbEsc(res.email || '') + '</b><br><br>' +
+                          'Anda <b>belum boleh menghantar RPH</b> sehingga pentadbir ' +
+                          'meluluskan pendaftaran dan memasukkan emel anda ke ' +
+                          'kumpulan yang betul. Sila maklumkan pentadbir sekolah anda.' +
+                          '<br><br>Kekal guna <b>emel ini sahaja</b> untuk portal ini — ' +
+                          'jangan daftar lagi dengan emel lain.') +
+                    '</div>',
+                showCancelButton: true,
+                confirmButtonText: 'LIHAT PAPAN PENDAHULUAN',
+                cancelButtonText: 'TUTUP'
+            }).then(function (hasil) {
+                if (hasil && hasil.isConfirmed) tutupPopupLogMasuk(true);
+            });
+        }
+        window.popupStatusPendaftaran = popupStatusPendaftaran;
+        // Log masuk Google terus tetapi emel belum berdaftar: arah ke
+        // tab DAFTAR untuk isi nama penuh (satu emel sahaja).
+        function arahDaftarDahulu(res) {
+            toggleAuth('signup');
+            Swal.fire({
+                icon: 'info',
+                title: 'Daftar Dahulu',
+                html: '<div style="text-align:left;line-height:1.65">' +
+                    'Emel <b>' + lbEsc((res && res.email) || '') + '</b> belum ' +
+                    'berdaftar di portal sekolah ini.<br><br>Sila isi ' +
+                    '<b>nama penuh</b> anda pada tab <b>DAFTAR</b>, kemudian tekan ' +
+                    '<b>Sign in with Google</b> sekali lagi dengan emel yang sama. ' +
+                    'Pendaftaran anda akan menunggu kelulusan pentadbir sekolah.' +
+                    '<br><br><b>Guna SATU emel sahaja</b> untuk portal ini — pilih ' +
+                    'Gmail biasa atau DELIMa dan kekal dengan emel itu. Jika anda ' +
+                    'sudah pernah daftar dengan emel lain, jangan daftar akaun ' +
+                    'kedua; hubungi pentadbir sekolah untuk tukar emel.</div>',
+                confirmButtonText: 'FAHAM, DAFTAR SEKARANG'
+            }).then(function () {
+                const medan = document.getElementById('namaPenuhDaftar');
+                if (medan) medan.focus();
+            });
+        }
+        window.arahDaftarDahulu = arahDaftarDahulu;
         function toggleAuth(mode) {
+            window.modAuthSemasa = mode;
             const divLogin = document.getElementById('divLogin');
             const divSignup = document.getElementById('divSignup');
             if (divLogin) divLogin.classList.toggle('hidden', mode === 'signup');
             if (divSignup) divSignup.classList.toggle('hidden', mode === 'login');
             const ayat = document.getElementById('ayatGoogleLogin');
             if (ayat) ayat.textContent = mode === 'signup'
-                ? 'Daftar dengan akaun Google anda — Gmail biasa atau DELIMa, tiada borang kata laluan berasingan.'
+                ? 'Daftar dengan SATU akaun Google anda — Gmail biasa atau DELIMa. Pendaftaran menunggu kelulusan pentadbir sekolah.'
                 : 'Log masuk dengan akaun Google anda — Gmail biasa atau DELIMa.';
             const tabLogin = document.getElementById('btnTabLogin');
             const tabDaftar = document.getElementById('btnTabSignup');
@@ -1059,6 +1190,13 @@
             tabDaftar.className = 'tab-auth' + (mode === 'signup' ? ' tab-aktif' : '');
             tabLogin.setAttribute('aria-selected', mode === 'login' ? 'true' : 'false');
             tabDaftar.setAttribute('aria-selected', mode === 'signup' ? 'true' : 'false');
+            const blokNama = document.getElementById('blokNamaPenuhDaftar');
+            if (blokNama) blokNama.classList.toggle('hidden', mode !== 'signup');
+            semakNamaPenuhDaftar();
+            if (mode === 'signup') {
+                const medanNama = document.getElementById('namaPenuhDaftar');
+                if (medanNama && !medanNama.value) setTimeout(function(){ medanNama.focus(); }, 80);
+            }
         }
         function togolKataLaluan(idMedan, butang) {
             const medan = document.getElementById(idMedan);
@@ -1591,7 +1729,7 @@
                                     email: emel, name: payload.name || user.name,
                                     credential: response.credential
                                 });
-                                if (res && res.found &&
+                                if (res && res.found && !res.menunggu && !res.ditolak &&
                                     String(res.email || emel).toLowerCase() === emelSaya) {
                                     rekodLogMasukGoogle(emel);
                                     tamat(true);
@@ -1696,6 +1834,7 @@
                         week: wk, 
                         group: user.activeGroup,
                         userName: user.name,
+                        email: user.email || '',
                         kodSekolah: KOD_SEKOLAH_URL
                     };
                     
@@ -2327,6 +2466,283 @@
             }
         }
         window.ciptaSemuaFolderMinggu = ciptaSemuaFolderMinggu;
+        // --- AMARAN PENDUA: nama penuh hampir sama / emel mirip ---
+        function normalNamaBanding(nama) {
+            return String(nama || '').toUpperCase()
+                .replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        function jarakSunting(a, b) {
+            const m = a.length, n = b.length;
+            if (!m) return n; if (!n) return m;
+            let sebelum = Array.from({ length: n + 1 }, (_, j) => j);
+            for (let i = 1; i <= m; i++) {
+                const kini = [i];
+                for (let j = 1; j <= n; j++) {
+                    kini[j] = Math.min(sebelum[j] + 1, kini[j - 1] + 1,
+                        sebelum[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                }
+                sebelum = kini;
+            }
+            return sebelum[n];
+        }
+        function nisbahSerupa(a, b) {
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            return 1 - jarakSunting(a, b) / Math.max(a.length, b.length);
+        }
+        // Pulangkan senarai pengguna sedia ada yang mungkin orang sama
+        // dengan calon (nama hampir sama atau emel mirip). Admin semak
+        // dahulu — sistem tidak auto-gabung dan tidak auto-tag.
+        function amaranPenduaPengguna(calon, senarai) {
+            const namaCalon = normalNamaBanding(calon && calon.name);
+            const emelCalon = String((calon && calon.email) || '').toLowerCase();
+            const setempatCalon = emelCalon.split('@')[0].replace(/[^a-z0-9]/g, '');
+            const tokenCalon = namaCalon.split(' ').filter(Boolean);
+            return (senarai || []).filter(function (u) {
+                const emelU = String(u.email || u.ic || '').toLowerCase();
+                if (!emelU || emelU === emelCalon) return false;
+                const namaU = normalNamaBanding(u.name);
+                const setempatU = emelU.split('@')[0].replace(/[^a-z0-9]/g, '');
+                if (namaCalon && namaU) {
+                    if (namaCalon === namaU) return true;
+                    if (nisbahSerupa(namaCalon, namaU) >= 0.82) return true;
+                    const tokenU = namaU.split(' ').filter(Boolean);
+                    const sama = tokenCalon.filter(t => tokenU.includes(t));
+                    if (tokenCalon.length >= 2 && sama.length >= 2 &&
+                        sama.length >= Math.min(tokenCalon.length, tokenU.length) - 0)
+                        return true;
+                    if (tokenCalon.length >= 2 && tokenU.length >= 2 &&
+                        tokenCalon[0] === tokenU[0] &&
+                        tokenCalon[tokenCalon.length - 1] === tokenU[tokenU.length - 1])
+                        return true;
+                }
+                if (setempatCalon && setempatU) {
+                    if (setempatCalon === setempatU) return true;
+                    if (setempatCalon.length >= 6 &&
+                        nisbahSerupa(setempatCalon, setempatU) >= 0.85) return true;
+                }
+                return false;
+            });
+        }
+        window.amaranPenduaPengguna = amaranPenduaPengguna;
+        function formatTarikhDaftar(nilai) {
+            if (!nilai) return '';
+            const d = new Date(nilai);
+            if (isNaN(d)) return String(nilai);
+            return d.toLocaleDateString('ms-MY',
+                { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+        function renderPendaftaranMenunggu(senarai) {
+            const cont = document.getElementById('senaraiMenunggu');
+            const lencana = document.getElementById('lencanaMenunggu');
+            const menunggu = (senarai || []).filter(u =>
+                String(u.status || 'AKTIF').toUpperCase() === 'MENUNGGU');
+            if (lencana) {
+                lencana.textContent = String(menunggu.length);
+                lencana.classList.toggle('hidden', menunggu.length === 0);
+            }
+            if (!cont) return;
+            if (!menunggu.length) {
+                cont.innerHTML = "<p class='text-xs text-slate-400'>Tiada pendaftaran menunggu kelulusan buat masa ini.</p>";
+                return;
+            }
+            const lain = (senarai || []).filter(u =>
+                String(u.status || 'AKTIF').toUpperCase() !== 'MENUNGGU');
+            cont.innerHTML = menunggu.map(function (u) {
+                const pendua = amaranPenduaPengguna(u, lain.concat(
+                    menunggu.filter(x => x !== u)));
+                const amaran = pendua.length
+                    ? '<div class="amaran-pendua">⚠ <b>Mungkin orang sama</b> dengan ' +
+                      'pengguna sedia ada: ' + pendua.map(p =>
+                        lbEsc(p.name || '') + ' (' + lbEsc(p.email || p.ic || '') + ')'
+                      ).join('; ') +
+                      '. Sahkan dahulu ini bukan akaun pendua guru yang sama ' +
+                      'sebelum lulus. Jika orang sama, TOLAK pendaftaran ini dan ' +
+                      'guna Tukar Emel / Gabung Akaun pada akaun asal.</div>'
+                    : '';
+                return '<div class="kad-menunggu">' +
+                    '<p class="font-bold text-white text-sm">' + lbEsc(u.name || '') +
+                    ' <span class="lencana-status menunggu">MENUNGGU</span></p>' +
+                    '<p class="text-[11px] text-slate-300 mt-1">Emel: <b>' +
+                    lbEsc(u.email || u.ic || '') + '</b>' +
+                    (u.tarikhDaftar ? ' • Daftar: ' + lbEsc(formatTarikhDaftar(u.tarikhDaftar)) : '') +
+                    '</p>' + amaran +
+                    '<div class="flex flex-wrap gap-2 mt-3">' +
+                    '<button type="button" class="butang-lulus" onclick="luluskanPengguna(\'' +
+                    lbEsc(u.email || u.ic || '') + '\')">✓ LULUSKAN</button>' +
+                    '<button type="button" class="butang-tolak" onclick="tolakPengguna(\'' +
+                    lbEsc(u.email || u.ic || '') + '\')">✕ TOLAK</button>' +
+                    '</div></div>';
+            }).join('');
+        }
+        window.renderPendaftaranMenunggu = renderPendaftaranMenunggu;
+        function penggunaDariCache(email) {
+            return (window.masterUsersCache || []).find(function (x) {
+                return String(x.email || x.ic || '').toLowerCase() ===
+                    String(email || '').toLowerCase();
+            });
+        }
+        async function luluskanPengguna(email) {
+            const u = penggunaDariCache(email) || {};
+            const sah = await Swal.fire({
+                icon: 'question', title: 'Luluskan Pendaftaran?',
+                html: '<div style="text-align:left;line-height:1.65">Luluskan ' +
+                    '<b>' + lbEsc(u.name || email) + '</b> (' + lbEsc(email) + ')?' +
+                    '<br><br>Selepas lulus, guru ini boleh log masuk dan menghantar ' +
+                    'RPH. Anda masih perlu <b>tag emelnya ke kumpulan</b> yang betul.</div>',
+                showCancelButton: true,
+                confirmButtonText: 'YA, LULUSKAN', cancelButtonText: 'BATAL'
+            });
+            if (!sah.isConfirmed) return;
+            showLoading(true, 'MELULUSKAN PENDAFTARAN...');
+            const res = await runAPI('luluskanPengguna',
+                { email: email, masterCode: window.masterCodeSession || '' });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', res.message, 'success');
+                fetchMasterData();
+            } else {
+                Swal.fire('Gagal', (res && res.message) || 'Pendaftaran tidak dapat diluluskan.', 'error');
+            }
+        }
+        window.luluskanPengguna = luluskanPengguna;
+        async function tolakPengguna(email) {
+            const u = penggunaDariCache(email) || {};
+            const sah = await Swal.fire({
+                icon: 'warning', title: 'Tolak Pendaftaran?',
+                html: '<div style="text-align:left;line-height:1.65">Tolak pendaftaran ' +
+                    '<b>' + lbEsc(u.name || email) + '</b> (' + lbEsc(email) + ')?' +
+                    '<br><br>Guru ini <b>tidak boleh log masuk atau menghantar RPH</b> ' +
+                    'dengan emel ini. Jika dia sudah ada akaun emel lain, arahkan dia ' +
+                    'guna emel asal itu sahaja.</div>',
+                showCancelButton: true, confirmButtonColor: '#d33',
+                confirmButtonText: 'YA, TOLAK', cancelButtonText: 'BATAL'
+            });
+            if (!sah.isConfirmed) return;
+            showLoading(true, 'MENOLAK PENDAFTARAN...');
+            const res = await runAPI('tolakPengguna',
+                { email: email, masterCode: window.masterCodeSession || '' });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', res.message, 'success');
+                fetchMasterData();
+            } else {
+                Swal.fire('Gagal', (res && res.message) || 'Pendaftaran tidak dapat ditolak.', 'error');
+            }
+        }
+        window.tolakPengguna = tolakPengguna;
+        async function tukarEmelPengguna(email) {
+            const u = penggunaDariCache(email) || {};
+            const hasil = await Swal.fire({
+                title: 'Tukar Emel Pengguna',
+                html: '<div style="text-align:left;line-height:1.65">Tukar emel ' +
+                    '<b>' + lbEsc(u.name || email) + '</b> daripada <b>' +
+                    lbEsc(email) + '</b> kepada emel baharu di bawah.' +
+                    '<br><br>Rekod, markah, fail dan kumpulan <b>kekal pada akaun ' +
+                    'yang sama</b>. Selepas ini guru mesti log masuk dengan emel ' +
+                    'baharu sahaja.</div>',
+                input: 'email', inputPlaceholder: 'emel.baharu@gmail.com',
+                showCancelButton: true,
+                confirmButtonText: 'TUKAR EMEL', cancelButtonText: 'BATAL',
+                inputValidator: function (nilai) {
+                    const e = String(nilai || '').trim().toLowerCase();
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+                        return 'Sila masukkan emel baharu yang sah.';
+                    if (e === String(email).toLowerCase())
+                        return 'Emel baharu sama dengan emel semasa.';
+                }
+            });
+            if (!hasil.isConfirmed) return;
+            const baharu = String(hasil.value || '').trim().toLowerCase();
+            showLoading(true, 'MENUKAR EMEL...');
+            const res = await runAPI('tukarEmelPengguna', {
+                emailLama: email, emailBaharu: baharu,
+                masterCode: window.masterCodeSession || ''
+            });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', res.message, 'success');
+                fetchMasterData();
+                return;
+            }
+            if (res && res.kod === 'EMEL_SUDAH_ADA') {
+                const sah = await Swal.fire({
+                    icon: 'warning', title: 'Emel Sudah Ada Akaun',
+                    html: '<div style="text-align:left;line-height:1.65">' +
+                        lbEsc(res.message || '') + '<br><br>Gabungkan akaun pendua ' +
+                        '<b>' + lbEsc(baharu) + '</b> ke akaun utama <b>' +
+                        lbEsc(u.name || email) + '</b> (' + lbEsc(email) + ')?' +
+                        '<br><br>Markah, fail dan kumpulan akaun pendua akan ' +
+                        'dipindah ke akaun utama dan akaun pendua <b>dibuang</b>. ' +
+                        'Guru kekal dengan emel utama sahaja.</div>',
+                    showCancelButton: true,
+                    confirmButtonText: 'YA, GABUNG AKAUN', cancelButtonText: 'BATAL'
+                });
+                if (sah.isConfirmed) await buatGabungAkaun(email, baharu);
+                return;
+            }
+            Swal.fire('Gagal', (res && res.message) || 'Emel tidak dapat ditukar.', 'error');
+        }
+        window.tukarEmelPengguna = tukarEmelPengguna;
+        async function buatGabungAkaun(emailUtama, emailPendua) {
+            showLoading(true, 'MENGGABUNG AKAUN...');
+            const res = await runAPI('gabungAkaun', {
+                emailUtama: emailUtama, emailPendua: emailPendua,
+                masterCode: window.masterCodeSession || ''
+            });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', res.message, 'success');
+                fetchMasterData();
+            } else {
+                Swal.fire('Gagal', (res && res.message) || 'Akaun tidak dapat digabungkan.', 'error');
+            }
+        }
+        async function gabungAkaunPengguna(emailUtama) {
+            const u = penggunaDariCache(emailUtama) || {};
+            const pilihan = {};
+            (window.masterUsersCache || []).forEach(function (x) {
+                const e = String(x.email || x.ic || '').toLowerCase();
+                if (e && e !== String(emailUtama).toLowerCase())
+                    pilihan[e] = (x.name || e) + ' — ' + e +
+                        ' [' + String(x.status || 'AKTIF').toUpperCase() + ']';
+            });
+            if (!Object.keys(pilihan).length) {
+                Swal.fire('Tiada Akaun Lain', 'Tiada akaun pendua untuk digabungkan.', 'info');
+                return;
+            }
+            const hasil = await Swal.fire({
+                title: 'Gabung Akaun Pendua',
+                html: '<div style="text-align:left;line-height:1.65">Pilih akaun ' +
+                    '<b>pendua</b> yang akan digabungkan ke akaun utama <b>' +
+                    lbEsc(u.name || emailUtama) + '</b> (' + lbEsc(emailUtama) + ').' +
+                    '<br><br>Markah, fail dan kumpulan akaun pendua dipindah ke ' +
+                    'akaun utama, kemudian akaun pendua <b>dibuang</b>. Guru kekal ' +
+                    'dengan <b>satu emel sahaja</b>.</div>',
+                input: 'select', inputOptions: pilihan,
+                inputPlaceholder: 'Pilih akaun pendua',
+                showCancelButton: true,
+                confirmButtonText: 'SETERUSNYA', cancelButtonText: 'BATAL',
+                inputValidator: function (nilai) {
+                    if (!nilai) return 'Sila pilih akaun pendua.';
+                }
+            });
+            if (!hasil.isConfirmed) return;
+            const pendua = String(hasil.value || '').toLowerCase();
+            const p = penggunaDariCache(pendua) || {};
+            const sah = await Swal.fire({
+                icon: 'warning', title: 'Sahkan Gabung Akaun',
+                html: '<div style="text-align:left;line-height:1.65">Gabungkan ' +
+                    '<b>' + lbEsc(p.name || pendua) + '</b> (' + lbEsc(pendua) + ') ' +
+                    'ke <b>' + lbEsc(u.name || emailUtama) + '</b> (' +
+                    lbEsc(emailUtama) + ')?<br><br>Tindakan ini <b>tidak boleh ' +
+                    'diundur</b>. Akaun pendua akan dibuang selepas data dipindah.</div>',
+                showCancelButton: true, confirmButtonColor: '#d33',
+                confirmButtonText: 'YA, GABUNG SEKARANG', cancelButtonText: 'BATAL'
+            });
+            if (sah.isConfirmed) await buatGabungAkaun(emailUtama, pendua);
+        }
+        window.gabungAkaunPengguna = gabungAkaunPengguna;
         async function fetchMasterUsers(dataSedia) {
             if (!dataSedia) return fetchMasterData();
             const cont = document.getElementById('masterUserList');
@@ -2334,28 +2750,72 @@
             if(res && res.status === 'success') {
                 window.masterUsersCache = res.data || [];
                 binaDropdownEmel();
+                renderPendaftaranMenunggu(res.data || []);
                 cont.innerHTML = "";
                 res.data.forEach(u => {
                     let gColor = u.group === 'PENDING' ? 'text-red-400' : 'text-green-400';
+                    const statusU = String(u.status || 'AKTIF').toUpperCase();
+                    const lencana = statusU === 'MENUNGGU'
+                        ? '<span class="lencana-status menunggu">MENUNGGU</span>'
+                        : statusU === 'DITOLAK'
+                        ? '<span class="lencana-status ditolak">DITOLAK</span>'
+                        : '<span class="lencana-status aktif">AKTIF</span>';
                     cont.innerHTML += `
                     <div class="flex justify-between items-center text-xs bg-slate-700 p-3 rounded-lg mb-2 border border-slate-600 hover:bg-slate-650 transition-colors">
                         <div class="truncate mr-2 flex-1">
-                            <p class="font-bold text-white text-sm mb-1">${u.name}</p>
+                            <p class="font-bold text-white text-sm mb-1">${lbEsc(u.name || '')} ${lencana}</p>
                             <div class="flex items-center space-x-2 text-[10px] text-gray-400">
-                                <span class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">EMEL: ${u.email || u.ic}</span>
-                                <span>Pass: <span class="text-yellow-300 font-mono tracking-wider">${u.password}</span></span>
+                                <span class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">EMEL: ${lbEsc(u.email || u.ic || '')}</span>
+                                <span>Pass: <span class="text-yellow-300 font-mono tracking-wider">${lbEsc(u.password || '')}</span></span>
                             </div>
-                            <p class="text-[10px] text-gray-400 mt-1">Group: <span class="${gColor} font-bold tracking-wide">${u.group}</span></p>
+                            <p class="text-[10px] text-gray-400 mt-1">Group: <span class="${gColor} font-bold tracking-wide">${lbEsc(u.group || '')}</span></p>
                         </div>
-                        <div class="flex space-x-1">
+                        <div class="flex flex-wrap space-x-1">
+                           <button onclick="editNamaPengguna('${u.email || u.ic}')" class="bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-500 shadow-lg" title="Edit Nama Penuh"><span class="material-icons text-[14px]">edit</span></button>
+                           <button onclick="tukarEmelPengguna('${u.email || u.ic}')" class="bg-teal-600 text-white p-2 rounded-lg hover:bg-teal-500 shadow-lg" title="Tukar Emel Pengguna"><span class="material-icons text-[14px]">alternate_email</span></button>
+                           <button onclick="gabungAkaunPengguna('${u.email || u.ic}')" class="bg-purple-600 text-white p-2 rounded-lg hover:bg-purple-500 shadow-lg" title="Gabung Akaun Pendua Ke Akaun Ini"><span class="material-icons text-[14px]">merge_type</span></button>
                            <button onclick="resetUserPassword('${u.email || u.ic}')" class="bg-yellow-600 text-white p-2 rounded-lg hover:bg-yellow-500 shadow-lg" title="Reset Pass"><span class="material-icons text-[14px]">lock_reset</span></button>
-                           <button onclick="deleteUser('${u.email || u.ic}', '${u.name}')" class="bg-red-600 text-white p-2 rounded-lg hover:bg-red-500 shadow-lg" title="Padam"><span class="material-icons text-[14px]">delete_forever</span></button>
+                           <button onclick="deleteUser('${u.email || u.ic}', '${String(u.name || '').replace(/'/g, '')}')" class="bg-red-600 text-white p-2 rounded-lg hover:bg-red-500 shadow-lg" title="Padam"><span class="material-icons text-[14px]">delete_forever</span></button>
                         </div>
                     </div>`;
                 });
             }
         }
 
+        async function editNamaPengguna(email) {
+            const semasa = (window.masterUsersCache || []).find(function (x) {
+                return String(x.email || x.ic || '').toLowerCase() === String(email).toLowerCase();
+            });
+            const hasil = await Swal.fire({
+                title: 'Edit Nama Penuh Pengguna',
+                input: 'text',
+                inputValue: semasa ? (semasa.name || '') : '',
+                inputPlaceholder: 'Nama penuh seperti dalam rekod sekolah',
+                inputAttributes: { maxlength: 100 },
+                showCancelButton: true,
+                confirmButtonText: 'SIMPAN',
+                cancelButtonText: 'BATAL',
+                inputValidator: function (nilai) {
+                    if (String(nilai || '').trim().replace(/\s+/g, ' ').length < 5)
+                        return 'Nama penuh sekurang-kurangnya 5 aksara.';
+                }
+            });
+            if (!hasil.isConfirmed) return;
+            showLoading(true, "MENYIMPAN NAMA...");
+            const res = await runAPI('editNamaPengguna', {
+                email: email,
+                namaPenuh: String(hasil.value || '').trim().replace(/\s+/g, ' '),
+                masterCode: window.masterCodeSession || ''
+            });
+            showLoading(false);
+            if (res && res.status === 'success') {
+                Swal.fire('Berjaya', 'Nama penuh pengguna telah dikemas kini.', 'success');
+                fetchMasterData();
+            } else {
+                Swal.fire('Gagal', (res && res.message) || 'Nama tidak dapat disimpan.', 'error');
+            }
+        }
+        window.editNamaPengguna = editNamaPengguna;
         async function resetUserPassword(email) {
             const r = await Swal.fire({ title: 'Reset Kata Laluan?', text: 'Kata laluan sementara baharu akan dijana dan dipaparkan.', icon: 'warning', showCancelButton: true });
             if(!r.isConfirmed) return;

@@ -174,3 +174,60 @@ KEMAS KINI LOG MASUK GOOGLE SAHAJA (2026-12-21)
   (zip selamat 3 fail), tampal Code.gs dalam Apps Script
   dan deploy New version. Jangan upload Code.gs ke GitHub
   awam.
+
+KEMAS KINI NAMA PENUH SEMASA DAFTAR
+-----------------------------------
+- Tab DAFTAR popup log masuk: medan NAMA PENUH wajib isi
+  (sekurang-kurangnya 5 aksara) sebelum butang Sign in
+  with Google boleh digunakan. Nama penuh seperti dalam
+  rekod sekolah disimpan sebagai nama paparan pengguna,
+  mengatasi nama akaun Google; emel Google kekal identiti.
+  Nama dipapar pada papan pendahulu dan senarai pengguna.
+- Log masuk kali seterusnya tidak minta nama lagi.
+  Pengguna lama yang nama paparannya kosong/sama emel akan
+  diminta lengkapkan nama penuh sekali selepas log masuk;
+  jika batal, diingatkan semula sesi seterusnya, tidak
+  disekat.
+- Master Admin boleh edit nama penuh pengguna dalam
+  Senarai Pengguna (butang pensel Edit Nama Penuh).
+- Langkah pasang: salin API_URL baris 5 live ke index.html
+  baharu, upload SEMUA fail zip ini ke GitHub sebagai
+  backup, tampal Code.gs dalam Apps Script dan deploy
+  New version pada deployment sedia ada, hard refresh.
+
+KELULUSAN PENDAFTARAN — SATU GURU SATU EMEL
+------------------------------------------
+- Pendaftaran baharu melalui tab DAFTAR (nama penuh + Google)
+  masuk status MENUNGGU KELULUSAN pentadbir sekolah, bukan
+  terus aktif. Semasa menunggu, guru nampak status jelas dan
+  belum boleh menghantar RPH; papan pendahulu awam boleh
+  dilihat.
+- Log masuk Google terus dengan emel yang belum berdaftar
+  diarahkan daftar nama penuh dahulu — tiada akaun aktif
+  dicipta senyap. Pengguna sedia ada yang sudah diluluskan
+  terus masuk seperti biasa; pengguna lama sebelum kemas
+  kini ini kekal AKTIF, tidak perlu daftar semula.
+- Semasa daftar ada amaran jelas: guna SATU emel sahaja
+  (Gmail biasa atau DELIMa, pilih satu dan kekal). Jika
+  sudah pernah daftar dengan emel lain, jangan daftar akaun
+  kedua — hubungi pentadbir untuk tukar emel.
+- Panel Master Admin ada blok PENDAFTARAN MENUNGGU
+  KELULUSAN dengan lencana bilangan, nama penuh, emel dan
+  tarikh daftar. Butang LULUSKAN (selepas itu tag kumpulan)
+  dan TOLAK, kedua-duanya dengan pengesahan popup. Amaran
+  "mungkin orang sama" keluar automatik jika nama penuh
+  hampir sama atau emel mirip pengguna sedia ada. Sistem
+  tidak auto-gabung dan tidak auto-tag.
+- Tukar emel guru mesti melalui pentadbir: dalam Senarai
+  Pengguna tekan butang Tukar Emel. Rekod, markah, fail dan
+  kumpulan kekal pada akaun sama. Jika emel baharu sudah
+  ada akaun pendua, pentadbir boleh gabung akaun pendua ke
+  akaun utama (markah/fail/kumpulan dipindah, akaun pendua
+  dibuang) dengan pengesahan jelas. Butang Gabung Akaun
+  juga ada pada setiap pengguna.
+- Langkah pasang: salin API_URL baris 5 live ke index.html
+  baharu, upload SEMUA fail zip ini ke GitHub sebagai
+  backup, tampal Code.gs dalam Apps Script dan deploy
+  New version pada deployment sedia ada, hard refresh.
+  Kolum Status (H) tab user dicipta automatik; kosong =
+  pengguna lama AKTIF.
