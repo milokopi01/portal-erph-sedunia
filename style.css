@@ -148,9 +148,9 @@
             color:var(--biru);background:var(--lembut);border:1px solid var(--garis2);
             border-radius:999px;padding:6px 14px;margin-bottom:14px}
         #btnTabLogin,#btnTabSignup{font-size:14px;letter-spacing:.14em;padding-bottom:10px;min-height:44px}
-        #btnTabLogin{color:var(--navy)!important;border-bottom:4px solid var(--biru)!important}
-        #btnTabSignup{color:var(--teks2)!important}
-        #btnTabSignup:hover{color:var(--biru)!important}
+        #btnTabLogin,#btnTabSignup{color:var(--teks2)!important;border-bottom:4px solid transparent!important}
+        #btnTabLogin.tab-aktif,#btnTabSignup.tab-aktif{color:var(--navy)!important;border-bottom-color:var(--biru)!important}
+        #btnTabLogin:hover,#btnTabSignup:hover{color:var(--biru)!important}
         #divLogin p{color:var(--teks2)!important;font-weight:600}
         .g_id_signin{display:flex;justify-content:center;filter:drop-shadow(0 12px 20px rgba(11,31,74,.28))}
         button[onclick="accessMaster()"]{color:var(--teks2)!important;font-size:11px!important;min-height:44px}
@@ -1819,8 +1819,8 @@ input[type="file"]{
 #btnTabLogin,#btnTabSignup,button[onclick="accessMaster()"]{
     box-shadow:none!important;background:transparent!important;border:none!important;
 }
-#btnTabLogin{border-bottom:4px solid #2563EB!important}
-#btnTabSignup{border-bottom:4px solid transparent!important}
+#btnTabLogin,#btnTabSignup{border-bottom:4px solid transparent!important}
+#btnTabLogin.tab-aktif,#btnTabSignup.tab-aktif{border-bottom-color:#2563EB!important;color:#0A2A6B!important}
 button[onclick="accessMaster()"]:hover{color:#1D4ED8!important;transform:none!important}
 .lb-podium-kad.perak .lb-avatar{background:linear-gradient(145deg,#7DD3FC,#2563EB)!important;color:#fff!important}
 .lb-podium-kad.gangsa .lb-avatar{background:linear-gradient(145deg,#FDBA74,#EA580C)!important;color:#fff!important}
@@ -2569,7 +2569,7 @@ body.tema-korporat>.popup-login-overlay,.popup-login-overlay{
     border:none;border-bottom:4px solid transparent;box-shadow:none!important;
     letter-spacing:.06em;cursor:pointer}
 .tab-auth:hover{color:#1D4ED8}
-.tab-auth.tab-aktif{color:#0A2A6B;border-bottom-color:#2563EB}
+.tab-auth.tab-aktif{color:#0A2A6B!important;border-bottom:4px solid #2563EB!important}
 .ayat-google-login{text-align:center;font-size:12.5px;font-weight:700;color:#46586F}
 .nota-google-gagal{margin:4px 0 10px;padding:12px 14px;border-radius:14px;
     background:#FFFBEB;border:1.5px solid #FCD34D;color:#92400E;
