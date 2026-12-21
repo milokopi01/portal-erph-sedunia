@@ -3201,3 +3201,87 @@ html,body{overflow-x:hidden}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ===== PANEL PEMILIK GEMPAK ===== */
+#panelPemilikApp{
+  background:
+    radial-gradient(560px 320px at 12% -60px, rgba(56,189,248,.35), transparent 65%),
+    radial-gradient(520px 300px at 92% 0, rgba(167,139,250,.30), transparent 65%),
+    radial-gradient(640px 380px at 50% 115%, rgba(45,212,191,.22), transparent 65%),
+    linear-gradient(rgba(20,115,214,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20,115,214,.055) 1px, transparent 1px),
+    linear-gradient(160deg,#e3f0ff 0%,#f4fbff 48%,#e6fbff 100%);
+  background-size:auto,auto,auto,34px 34px,34px 34px,auto;
+  padding:18px 14px 34px;
+}
+#panelPemilikApp .pp-bekas{display:flex;flex-direction:column;
+  min-height:calc(100dvh - 52px);max-width:1080px}
+#panelPemilikApp .pp-kepala{position:relative;overflow:hidden;isolation:isolate;
+  border-radius:26px;padding:24px 22px;margin-bottom:20px;color:#fff;
+  background:linear-gradient(125deg,#0b4f9e 0%,#1473d6 42%,#0ea5c6 78%,#7c5cd6 115%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -10px 22px rgba(4,47,96,.28),
+    0 22px 42px -18px rgba(11,79,158,.65)}
+#panelPemilikApp .pp-kepala::before{content:"";position:absolute;z-index:-1;
+  width:280px;height:280px;border-radius:50%;right:-90px;top:-150px;
+  background:radial-gradient(circle,rgba(255,255,255,.38),rgba(255,255,255,0) 68%)}
+#panelPemilikApp .pp-kepala::after{content:"";position:absolute;z-index:-1;
+  width:190px;height:190px;border-radius:50%;left:34%;bottom:-150px;
+  background:radial-gradient(circle,rgba(125,211,252,.5),rgba(125,211,252,0) 68%)}
+#panelPemilikApp .pp-logo-bulat{width:74px;height:74px;flex:0 0 74px;border-radius:24px;
+  font-size:38px;font-weight:900;color:#0b63bd;
+  background:linear-gradient(160deg,#ffffff,#cdeaff);
+  box-shadow:inset 0 3px 0 #fff,inset 0 -8px 14px rgba(20,115,214,.25),
+    0 16px 28px -10px rgba(3,37,76,.65)}
+#panelPemilikApp .pp-lencana-hero{display:inline-block;font-size:10.5px;font-weight:900;
+  letter-spacing:.14em;color:#dff4ff;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 11px;margin-bottom:7px}
+#panelPemilikApp .pp-kepala h1{font-size:clamp(24px,5.4vw,34px);color:#fff;line-height:1.12}
+#panelPemilikApp .pp-kepala p{font-size:14px;color:#d8efff;margin-top:5px;font-weight:600}
+#panelPemilikApp .pp-kad-masuk{margin:auto;width:100%;max-width:452px;text-align:center;
+  padding:32px 28px 26px;border-radius:28px;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -8px 18px rgba(56,150,220,.10),
+    0 30px 55px -22px rgba(11,79,158,.5)}
+#panelPemilikApp .pp-ikon-masuk{width:70px;height:70px;margin:0 auto 14px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:31px;
+  background:linear-gradient(150deg,#2b96f0,#0ea5c6);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(4,47,96,.25),
+    0 16px 28px -12px rgba(20,115,214,.75)}
+#panelPemilikApp .pp-kad-masuk h2{font-size:25px;margin-bottom:7px}
+#panelPemilikApp .pp-kad-masuk .pp-sub{font-size:14px;line-height:1.55;color:#3f6484;margin-bottom:20px}
+#panelPemilikApp .pp-kad-masuk label{text-align:left;font-size:13px}
+#panelPemilikApp .pp-kad-masuk input{font-size:16px;padding:15px 16px;border-radius:15px;text-align:center}
+#panelPemilikApp .pp-btn-masuk{min-height:58px;font-size:17px;font-weight:900;border-radius:16px;
+  margin-top:16px;letter-spacing:.02em;
+  background:linear-gradient(180deg,#38b6f6 0%,#1473d6 55%,#0b57ad 100%)}
+#panelPemilikApp .pp-kad-masuk .pp-nota{font-size:12.5px;line-height:1.55;color:#527691;margin-top:16px}
+#panelPemilikApp .pp-cip-bawah{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+#panelPemilikApp .pp-cip-bawah span{font-size:11.5px;font-weight:800;color:#0c5aa8;
+  background:linear-gradient(180deg,#fff,#e6f3ff);border:1px solid #c4def5;
+  border-radius:999px;padding:7px 13px;box-shadow:inset 0 1px 0 #fff,0 5px 12px -6px rgba(18,80,140,.4)}
+#panelPemilikApp .pp-ringkasan-atas{gap:14px;margin-bottom:18px}
+#panelPemilikApp .pp-kad-angka{padding:20px 10px 17px;border-radius:22px}
+#panelPemilikApp .pp-ikon-angka{width:46px;height:46px;margin:0 auto 9px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:21px;
+  background:linear-gradient(150deg,#e8f4ff,#cfe8ff);
+  box-shadow:inset 0 2px 0 #fff,inset 0 -5px 10px rgba(20,115,214,.18),0 9px 16px -9px rgba(18,80,140,.55)}
+#panelPemilikApp .pp-kad-angka.pp-hijau .pp-ikon-angka{background:linear-gradient(150deg,#e2fbf0,#bbf3d8)}
+#panelPemilikApp .pp-kad-angka.pp-kuning .pp-ikon-angka{background:linear-gradient(150deg,#fff6da,#ffe9a8)}
+#panelPemilikApp .pp-kad-angka.pp-merah .pp-ikon-angka{background:linear-gradient(150deg,#ffe8e8,#ffc9c9)}
+#panelPemilikApp .pp-kad-angka .pp-angka{font-size:34px;font-weight:900}
+#panelPemilikApp .pp-kad-angka .pp-label-angka{letter-spacing:.08em}
+#panelPemilikApp .pp-bar-alat .pp-btn{min-height:52px;font-size:15px}
+#panelPemilikApp #pp-btnTambah{font-weight:900;
+  background:linear-gradient(180deg,#34d399,#0d9b6c 58%,#087a54);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.16),
+    0 5px 0 #065f43,0 12px 20px rgba(13,155,108,.32)}
+@media(max-width:640px){
+  #panelPemilikApp{padding:12px 10px 26px}
+  #panelPemilikApp .pp-bekas{min-height:calc(100dvh - 38px)}
+  #panelPemilikApp .pp-kepala{padding:20px 17px;border-radius:22px;gap:13px}
+  #panelPemilikApp .pp-logo-bulat{width:60px;height:60px;flex-basis:60px;border-radius:19px;font-size:31px}
+  #panelPemilikApp .pp-kepala p{font-size:12.5px}
+  #panelPemilikApp .pp-kad-masuk{padding:27px 20px 22px;border-radius:24px}
+  #panelPemilikApp .pp-ringkasan-atas{grid-template-columns:repeat(2,1fr);gap:11px}
+  #panelPemilikApp .pp-kad-angka{padding:16px 8px 14px}
+  #panelPemilikApp .pp-kad-angka .pp-angka{font-size:30px}
+}

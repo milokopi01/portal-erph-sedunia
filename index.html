@@ -19,7 +19,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-prestasi1">
+    <link rel="stylesheet" href="style.css?v=20261221-pemilikgempak1">
 </head>
 <body class="tema-korporat">
 
@@ -564,10 +564,11 @@
 <div class="pp-bekas">
 
   <div class="pp-kepala">
-    <div class="pp-logo-bulat">e</div>
-    <div>
+    <div class="pp-logo-bulat" aria-hidden="true">e</div>
+    <div class="pp-kepala-teks">
+      <span class="pp-lencana-hero">PUSAT KAWALAN PEMILIK</span>
       <h1>Panel Pemilik eRPH</h1>
-      <p>Pusat kawalan lesen sekolah berlangganan</p>
+      <p>Pusat kawalan lesen sekolah berlangganan di seluruh Malaysia</p>
     </div>
     <div class="pp-ruang"></div>
     <button type="button" class="pp-btn pp-putih pp-kecil pp-tersembunyi" id="pp-btnKeluar">Keluar</button>
@@ -575,24 +576,28 @@
 
   <!-- ===== Log masuk pemilik ===== -->
   <section class="pp-kad pp-kad-masuk" id="pp-bahagianMasuk">
+    <div class="pp-ikon-masuk" aria-hidden="true">&#128274;</div>
     <h2>Log Masuk Pemilik</h2>
-    <p class="pp-sub">Masukkan kata laluan pemilik untuk mengurus lesen sekolah.</p>
+    <p class="pp-sub">Masukkan kata laluan pemilik untuk mengurus lesen,
+      database dan rekod audit semua sekolah berlangganan.</p>
     <label for="pp-inputKataLaluan">Kata laluan pemilik</label>
     <input type="password" id="pp-inputKataLaluan" autocomplete="current-password"
            placeholder="Kata laluan pemilik">
-    <div style="height:16px"></div>
-    <button type="button" class="pp-btn pp-penuh" id="pp-btnMasuk">Masuk Panel</button>
-    <p class="pp-nota">Kata laluan disimpan dalam sesi pelayar ini sahaja (sessionStorage)
-      dan disemak di pelayan pada setiap tindakan.</p>
+    <button type="button" class="pp-btn pp-penuh pp-btn-masuk" id="pp-btnMasuk">Masuk Panel</button>
+    <p class="pp-nota">&#128737; Akses pemilik sahaja. Kata laluan disemak
+      dengan selamat pada setiap tindakan.</p>
+    <div class="pp-cip-bawah" aria-hidden="true">
+      <span>Lesen Sekolah</span><span>Database</span><span>Rekod Audit</span>
+    </div>
   </section>
 
   <!-- ===== Panel utama ===== -->
   <main id="pp-bahagianPanel" class="pp-tersembunyi">
     <div class="pp-ringkasan-atas">
-      <div class="pp-kad pp-kad-angka"><div class="pp-angka" id="pp-angkaJumlah">0</div><div class="pp-label-angka">JUMLAH SEKOLAH</div></div>
-      <div class="pp-kad pp-kad-angka pp-hijau"><div class="pp-angka" id="pp-angkaAktif">0</div><div class="pp-label-angka">LESEN AKTIF</div></div>
-      <div class="pp-kad pp-kad-angka pp-kuning"><div class="pp-angka" id="pp-angkaTamat">0</div><div class="pp-label-angka">LESEN TAMAT</div></div>
-      <div class="pp-kad pp-kad-angka pp-merah"><div class="pp-angka" id="pp-angkaSekat">0</div><div class="pp-label-angka">DISEKAT</div></div>
+      <div class="pp-kad pp-kad-angka"><div class="pp-ikon-angka" aria-hidden="true">&#127979;</div><div class="pp-angka" id="pp-angkaJumlah">0</div><div class="pp-label-angka">JUMLAH SEKOLAH</div></div>
+      <div class="pp-kad pp-kad-angka pp-hijau"><div class="pp-ikon-angka" aria-hidden="true">&#9989;</div><div class="pp-angka" id="pp-angkaAktif">0</div><div class="pp-label-angka">LESEN AKTIF</div></div>
+      <div class="pp-kad pp-kad-angka pp-kuning"><div class="pp-ikon-angka" aria-hidden="true">&#9200;</div><div class="pp-angka" id="pp-angkaTamat">0</div><div class="pp-label-angka">HAMPIR TAMAT</div></div>
+      <div class="pp-kad pp-kad-angka pp-merah"><div class="pp-ikon-angka" aria-hidden="true">&#128683;</div><div class="pp-angka" id="pp-angkaSekat">0</div><div class="pp-label-angka">DISEKAT</div></div>
     </div>
 
     <div class="pp-bar-alat">
@@ -617,7 +622,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-prestasi1"></script>
+    <script src="app.js?v=20261221-pemilikgempak1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

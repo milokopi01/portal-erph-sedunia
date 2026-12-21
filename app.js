@@ -4954,8 +4954,11 @@ function paparSenaraiSekolah() {
   var aktif = 0, tamat = 0, sekat = 0;
   senaraiSekolahSemasa.forEach(function (s) {
     if (s.status === "SEKAT") sekat++;
-    else if (s.aktif) aktif++;
-    else tamat++;
+    else if (s.aktif) {
+      aktif++;
+      if (s.bakiHari !== null && s.bakiHari !== undefined &&
+          Number(s.bakiHari) >= 0 && Number(s.bakiHari) <= 30) tamat++;
+    }
   });
   el("pp-angkaJumlah").textContent = jumlah;
   el("pp-angkaAktif").textContent = aktif;

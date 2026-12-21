@@ -1,3 +1,12 @@
+KEMAS KINI TERKINI — PANEL PEMILIK GEMPAK (cache ?v=20261221-pemilikgempak1)
+- Skrin Log Masuk Pemilik gempak profesional: hero gradient epoxy logo eRPH besar dengan lencana PUSAT KAWALAN PEMILIK, kad log masuk di tengah skrin telefon dan komputer, latar corak grid dan cahaya halus, ikon kunci bulat, butang Masuk Panel besar epoxy.
+- Nota teknikal sessionStorage dibuang, diganti ayat neutral: Akses pemilik sahaja, kata laluan disemak dengan selamat pada setiap tindakan. Tiada lagi ruang kosong pelik separuh skrin.
+- Selepas log masuk: kepala hero sama, ringkasan statistik lesen berikon (Jumlah Sekolah, Lesen Aktif, Hampir Tamat dalam 30 hari, Disekat), butang Tambah Sekolah hijau jelas, kad sekolah kemas sedia ada dikekalkan.
+- Semua fungsi panel pemilik berfungsi sama: daftar, edit, lanjut lesen, sekat/nyahsekat, reset Master, padam dan salin link.
+- Ujian visual telefon dan komputer 20/20 (log masuk dan panel mock, statistik 3/2/1/1, tiada limpahan, screenshot disemak mata); regresi panel pemilik 14/14, frontend 25/25, menu Master 42/42, kelulusan 18/18, kad kemas 16/16.
+- Code.gs tidak diubah dalam kemas kini paparan ini — deploy semula tidak diperlukan.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — PRESTASI PENGGUNA SERENTAK (cache ?v=20261221-prestasi1)
 - Cache berlapis: rekod lesen dicache pelayan 45 saat (200 semak lesen mock hanya buka spreadsheet sekali), senarai kumpulan/pengguna/papan pendahulu/matrik/tetapan cache 45-60 saat diskop sekolah dan dibatalkan automatik bila data ditulis; data besar dipecah ketul supaya cache tidak gagal senyap melebihi had 100KB.
 - Kunci global hanya untuk tulisan pendek: muat naik fail, cipta folder minggu, daftar kumpulan dan log masuk Google berjalan selari merentas sekolah; append rekod kritikal kekal dikunci pendek.
