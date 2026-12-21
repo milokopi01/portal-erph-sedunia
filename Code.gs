@@ -368,6 +368,7 @@ function daftarSekolah_(data) {
     rekod.logoUrl = prosesLogoUntukSimpan_(rekod.logoUrl, kod);
     var struktur = pastikanStruktur_();
     struktur.tabSekolah.appendRow(rekodKeBaris_(rekod));
+    naikkanVersiLesen_();
     var jumpaBaharu = cariSekolah_(kod);
     if (jumpaBaharu) {
       pastikanDatabaseAuto_(jumpaBaharu);
@@ -559,6 +560,7 @@ function padamSekolah_(data) {
     var nama = jumpa.rekod.namaSekolah;
     var struktur = pastikanStruktur_();
     struktur.tabSekolah.deleteRow(jumpa.baris);
+    naikkanVersiLesen_();
     rekodAudit_("padamSekolah", kod, "Rekod sekolah dipadam: " + nama + ".");
 
     return {
@@ -806,15 +808,19 @@ function bacaSemuaSekolah_() {
 function cariSekolah_(kod) {
   var kodNormal = normalKod_(kod);
   if (!kodNormal) return null;
-  var semua = bacaSemuaSekolah_();
-  for (var i = 0; i < semua.length; i++) {
-    if (normalKod_(semua[i].rekod.kodSekolah) === kodNormal) return semua[i];
-  }
-  for (var j = 0; j < semua.length; j++) {
-    if (semua[j].rekod.namaLink &&
-        normalKod_(semua[j].rekod.namaLink) === kodNormal) return semua[j];
-  }
-  return null;
+  // Rekod lesen dicache 45 saat: setiap permintaan tidak lagi membuka
+  // spreadsheet lesen. Sebarang tulisan rekod menaikkan versi lesen.
+  return cacheBacaUmum_('sekolah|' + kodNormal + '|v' + versiLesen_(), 45, function () {
+    var semua = bacaSemuaSekolah_();
+    for (var i = 0; i < semua.length; i++) {
+      if (normalKod_(semua[i].rekod.kodSekolah) === kodNormal) return semua[i];
+    }
+    for (var j = 0; j < semua.length; j++) {
+      if (semua[j].rekod.namaLink &&
+          normalKod_(semua[j].rekod.namaLink) === kodNormal) return semua[j];
+    }
+    return null;
+  });
 }
 
 /** Cari sekolah ikut kod sekolah sahaja (bukan nama link). */
@@ -904,6 +910,7 @@ function tulisRekodPadaBaris_(nomborBaris, rekod) {
   struktur.tabSekolah
     .getRange(nomborBaris, 1, 1, PENGEPALA_SEKOLAH.length)
     .setValues([rekodKeBaris_(rekod)]);
+  naikkanVersiLesen_();
 }
 
 /** Bentuk rekod untuk panel pemilik (termasuk status lesen yang dikira). */
@@ -1218,12 +1225,18 @@ function databaseSudahSetup_() {
 
 // --- Prestasi penggunaan serentak ---
 // Baca hanya kolum yang perlu, bukan seluruh tab.
+let _tabMemo = {};
+let _tetapanMemo = null;
 function bacaTab_(name, cols) {
+  const kunciMemo = name + '|' + cols;
+  if (_tabMemo[kunciMemo]) return _tabMemo[kunciMemo];
   const sheet = getSS().getSheetByName(name);
   if (!sheet) return [];
   const rows = sheet.getLastRow();
   if (rows < 1) return [];
-  return sheet.getRange(1, 1, rows, cols).getValues();
+  const nilai = sheet.getRange(1, 1, rows, cols).getValues();
+  _tabMemo[kunciMemo] = nilai;
+  return nilai;
 }
 // Cache bacaan pendek: ramai pengguna serentak berkongsi hasil yang sama
 // dalam tempoh TTL, jadi pelayan tidak membaca tab penuh berulang kali.
@@ -1232,28 +1245,75 @@ function versiCache_() {
   try { return CacheService.getScriptCache().get('erph_ver_' + kodSemasa_()) || '1'; } catch (e) { return '1'; }
 }
 function naikkanVersiCache_() {
+  _tabMemo = {}; _tetapanMemo = null;
   try {
     const c = CacheService.getScriptCache();
     const kunciVer = 'erph_ver_' + kodSemasa_();
     c.put(kunciVer, String((parseInt(c.get(kunciVer) || '1', 10) || 1) + 1), 21600);
   } catch (e) {}
 }
-function cacheBaca_(key, ttl, fn) {
-  let cache = null, kunci = kodSemasa_() + '|' + key + '|v' + versiCache_();
+function versiLesen_() {
+  try { return CacheService.getScriptCache().get('erph_ver_lesen') || '1'; } catch (e) { return '1'; }
+}
+function naikkanVersiLesen_() {
+  try {
+    const c = CacheService.getScriptCache();
+    c.put('erph_ver_lesen', String((parseInt(c.get('erph_ver_lesen') || '1', 10) || 1) + 1), 21600);
+  } catch (e) {}
+}
+// CacheService had ~100KB satu nilai: data besar (pengguna/matrik sekolah
+// besar) dipecah ketul 80KB supaya cache benar-benar berfungsi, bukan gagal
+// senyap. Kunci dihash pendek supaya nama kumpulan panjang tidak melebihi had.
+function hashKunciCache_(teks) {
+  let h1 = 5381, h2 = 52711;
+  for (let i = 0; i < teks.length; i++) {
+    const c = teks.charCodeAt(i);
+    h1 = ((h1 << 5) + h1 + c) >>> 0;
+    h2 = ((h2 << 5) + h2) ^ c; h2 = h2 >>> 0;
+  }
+  return h1.toString(36) + '_' + h2.toString(36) + '_' + teks.length;
+}
+function cacheBacaUmum_(key, ttl, fn) {
+  let cache = null;
+  const kunci = 'erph_c_' + hashKunciCache_(key);
   try {
     cache = CacheService.getScriptCache();
-    const ada = cache.get(kunci);
-    if (ada) return JSON.parse(ada);
+    const meta = cache.get(kunci);
+    if (meta) {
+      const bil = parseInt(meta, 10) || 0;
+      if (bil > 0 && bil <= 40) {
+        let teks = '';
+        for (let i = 0; i < bil; i++) {
+          const ketul = cache.get(kunci + '_' + i);
+          if (ketul === null || ketul === undefined) { teks = null; break; }
+          teks += ketul;
+        }
+        if (teks !== null) return JSON.parse(teks);
+      }
+    }
   } catch (e) { cache = null; }
   const hasil = fn();
-  try { if (cache) cache.put(kunci, JSON.stringify(hasil), ttl); } catch (e) {}
+  try {
+    if (cache && hasil !== undefined) {
+      const teks = JSON.stringify(hasil);
+      const SAIZ = 80000;
+      const bil = Math.ceil(teks.length / SAIZ);
+      if (bil <= 40) {
+        for (let i = 0; i < bil; i++) cache.put(kunci + '_' + i, teks.slice(i * SAIZ, (i + 1) * SAIZ), ttl);
+        cache.put(kunci, String(bil), ttl);
+      }
+    }
+  } catch (e) {}
   return hasil;
+}
+function cacheBaca_(key, ttl, fn) {
+  return cacheBacaUmum_(kodSemasa_() + '|' + key + '|v' + versiCache_(), ttl, fn);
 }
 // Kunci tulisan: elak dua pengguna serentak bertindih baris / pendua.
 function denganKunci_(fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: "error", message: "Pelayan sedang sibuk dengan pengguna lain. Sila cuba sekali lagi." };
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { return fn(); } finally { _tabMemo = {}; _tetapanMemo = null; lock.releaseLock(); }
 }
 function getSheetSafe(name, headers) {
   const ss = getSS();
@@ -1289,7 +1349,7 @@ function verifyUserLogin(email, password) {
     const userSheet = ss.getSheetByName(SHEET_NAME_USER);
     const groupSheet = ss.getSheetByName(SHEET_NAME_GROUPS);
     
-    const userData = userSheet.getDataRange().getValues();
+    const userData = bacaTab_(SHEET_NAME_USER, 9);
     let validUser = null;
     const inputEmail = String(email || "").trim().toLowerCase();
     
@@ -1316,7 +1376,7 @@ function verifyUserLogin(email, password) {
       statusPengguna: "DITOLAK", name: validUser.name, email: validUser.email, groups: [],
       message: "Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi pentadbir sekolah." };
 
-    const groupData = groupSheet ? groupSheet.getDataRange().getValues() : [];
+    const groupData = bacaTab_(SHEET_NAME_GROUPS, 4);
     let accessList = [];
     
     for (let i = 1; i < groupData.length; i++) {
@@ -1455,7 +1515,7 @@ function backendUpload(obj) {
     if (statusUp === "DITOLAK")
       return "Ralat: Pendaftaran anda telah ditolak oleh pentadbir sekolah. Sila hubungi pentadbir sekolah.";
     const folderSheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
-    const folderData = folderSheet.getDataRange().getValues();
+    const folderData = bacaTab_(SHEET_NAME_FOLDERS, 4);
     let targetId = "";
     for(let i=1; i<folderData.length; i++) { 
       if(folderData[i][0] === obj.week && folderData[i][3] === obj.group) { targetId = folderData[i][1]; break; } 
@@ -1624,11 +1684,11 @@ function backendClearStickyNote(data) {
 }
 
 function getAdminSubmissionsData(groupName, weekName) {
-  return cacheBaca_('adminData|' + groupName + '|' + weekName, 15, function() {
+  return cacheBaca_('adminData|' + groupName + '|' + weekName, 45, function() {
   try {
     const userSheet = getSS().getSheetByName(SHEET_NAME_USER);
     const groupSheet = getSS().getSheetByName(SHEET_NAME_GROUPS);
-    const groupData = groupSheet.getDataRange().getValues();
+    const groupData = bacaTab_(SHEET_NAME_GROUPS, 4);
     let teacherEmails = [];
     
     for(let i=1; i<groupData.length; i++) {
@@ -1638,7 +1698,7 @@ function getAdminSubmissionsData(groupName, weekName) {
         }
     }
     
-    const users = userSheet.getDataRange().getValues();
+    const users = bacaTab_(SHEET_NAME_USER, 3);
     let teachers = [];
     for(let i=1; i<users.length; i++) {
         let uEmail = String(users[i][2]).toLowerCase().trim();
@@ -1656,7 +1716,7 @@ function getAdminSubmissionsData(groupName, weekName) {
     const folder = DriveApp.getFolderById(targetId);
     const files = folder.getFiles();
     let allFiles = [];
-    while(files.hasNext()) {
+    while(files.hasNext() && allFiles.length < 300) {
       let f = files.next();
       allFiles.push({ id: f.getId(), name: f.getName(), url: f.getUrl() });
     }
@@ -1690,7 +1750,7 @@ function getAdminSubmissionsData(groupName, weekName) {
 }
 
 function getTeacherFiles(groupName, weekName, userName) {
-  return cacheBaca_('teacherFiles|' + groupName + '|' + weekName + '|' + userName, 15, function() {
+  return cacheBaca_('teacherFiles|' + groupName + '|' + weekName + '|' + userName, 45, function() {
   try {
     const folderSheet = getSS().getSheetByName(SHEET_NAME_FOLDERS);
     const folderData = folderSheet.getDataRange().getValues();
@@ -1706,7 +1766,7 @@ function getTeacherFiles(groupName, weekName, userName) {
     const rawRatings = bacaTab_(SHEET_NAME_RATINGS, 17);
     const ratingMap = getRatingsMap(rawRatings);
 
-    while(files.hasNext()) {
+    while(files.hasNext() && list.length < 120) {
         let f = files.next();
         if(f.getName().includes("[" + userName + "]")) {
              let fid = f.getId();
@@ -1806,7 +1866,7 @@ function calculateCumulativeScore(group, rawSediaAda) {
 }
 
 function backendGetLeaderboard(data) {
-   return cacheBaca_('leaderboard|' + (data && data.group), 20, function() {
+   return cacheBaca_('leaderboard|' + (data && data.group), 45, function() {
    try {
       let scores = calculateCumulativeScore(data.group);
       let arr = [];
@@ -1821,10 +1881,10 @@ function backendGetLeaderboard(data) {
 }
 
 function backendGetGlobalStats() {
-  return cacheBaca_('globalStats', 30, function() {
+  return cacheBaca_('globalStats', 60, function() {
     try {
         const sheet = getSheetSafe(SHEET_NAME_RATINGS, ["Timestamp", "Group", "Week", "TeacherName", "FileID", "FileName", "Rating", "Comment"]);
-        const raw = sheet.getDataRange().getValues();
+        const raw = bacaTab_(SHEET_NAME_RATINGS, 15);
         let stats = {}; 
         
         for(let i=1; i<raw.length; i++) {
@@ -1849,11 +1909,11 @@ function backendGetGlobalStats() {
 }
 
 function backendGetAllGroups() {
-  return cacheBaca_('allGroups', 30, function() {
+  return cacheBaca_('allGroups', 60, function() {
   try {
     const groupSheet = getSS().getSheetByName(SHEET_NAME_GROUPS);
     if (!groupSheet) return { status: "success", data: [] };
-    const groups = groupSheet.getDataRange().getValues();
+    const groups = bacaTab_(SHEET_NAME_GROUPS, 4);
     let result = [];
     for (let i = 1; i < groups.length; i++) {
       result.push({ groupName: groups[i][0], adminEmail: groups[i][1], members: groups[i][3] });
@@ -1900,10 +1960,10 @@ function backendDeleteGroup(groupName) {
 }
 
 function backendGetAllUsers() {
-  return cacheBaca_('allUsers', 30, function() {
+  return cacheBaca_('allUsers', 60, function() {
   try {
     const sheet = getSS().getSheetByName(SHEET_NAME_USER);
-    const data = sheet.getDataRange().getValues();
+    const data = bacaTab_(SHEET_NAME_USER, 9);
     let users = [];
     for(let i=1; i<data.length; i++) {
       users.push({
@@ -2011,7 +2071,7 @@ function backendDeleteUser(email) {
 
 function senaraiKumpulanUntuk_(email) {
   const groupSheet = getSS().getSheetByName(SHEET_NAME_GROUPS);
-  const groupData = groupSheet ? groupSheet.getDataRange().getValues() : [];
+  const groupData = bacaTab_(SHEET_NAME_GROUPS, 4);
   let accessList = [];
   for (let i = 1; i < groupData.length; i++) {
     let gName = groupData[i][0];
@@ -2030,7 +2090,7 @@ function backendGetMyGroups(data) {
     const email = String((data && data.email) || "").trim().toLowerCase();
     if (!emelSah_(email)) return { status: "error", message: "Emel tidak sah." };
     const userSheet = getSS().getSheetByName(SHEET_NAME_USER);
-    const userData = userSheet ? userSheet.getDataRange().getValues() : [];
+    const userData = bacaTab_(SHEET_NAME_USER, 9);
     let nama = "";
     let statusPg = "";
     for (let i = 1; i < userData.length; i++) {
@@ -2157,21 +2217,25 @@ function sahkanMasterData_(data) {
   return !!kod && !!KONTEKS_SEKOLAH && !!KONTEKS_SEKOLAH.rekod &&
     kod === String(KONTEKS_SEKOLAH.rekod.kodMaster || "");
 }
+function infoStatusPengguna_(obj) {
+  const email = String((obj && obj.email) || "").trim().toLowerCase();
+  const nama = String((obj && obj.userName) || "").trim().toLowerCase();
+  if (!email && !nama) return { status: "AKTIF", wujud: false };
+  return cacheBaca_('statusPengguna|' + (email || ('nama:' + nama)), 45, function () {
+    try {
+      const rows = bacaTab_(SHEET_NAME_USER, 9);
+      for (let i = 1; i < rows.length; i++) {
+        const emelBaris = String(rows[i][2] || "").trim().toLowerCase();
+        const namaBaris = String(rows[i][1] || "").trim().toLowerCase();
+        if ((email && emelBaris === email) || (!email && nama && namaBaris === nama))
+          return { status: statusPenggunaBaris_(rows[i]), wujud: true };
+      }
+    } catch (e) {}
+    return { status: "AKTIF", wujud: false };
+  });
+}
 function statusPenggunaUntukUpload_(obj) {
-  try {
-    const sheet = getSS().getSheetByName(SHEET_NAME_USER);
-    if (!sheet) return "AKTIF";
-    const rows = sheet.getDataRange().getValues();
-    const email = String((obj && obj.email) || "").trim().toLowerCase();
-    const nama = String((obj && obj.userName) || "").trim().toLowerCase();
-    for (let i = 1; i < rows.length; i++) {
-      const emelBaris = String(rows[i][2] || "").trim().toLowerCase();
-      const namaBaris = String(rows[i][1] || "").trim().toLowerCase();
-      if ((email && emelBaris === email) || (!email && nama && namaBaris === nama))
-        return statusPenggunaBaris_(rows[i]);
-    }
-  } catch (e) {}
-  return "AKTIF";
+  return infoStatusPengguna_(obj).status;
 }
 function backendLuluskanPengguna(data) {
   try {
@@ -2647,7 +2711,7 @@ function backendSaveReflection(data) {
 function backendGetPublicLeaderboard(data) {
   const kumpulan = String((data && data.group) || "");
   const tempoh = ["minggu", "bulan", "tahun"].indexOf(data && data.tempoh) !== -1 ? data.tempoh : "tahun";
-  return cacheBaca_('leaderboardAwam|' + kumpulan + '|' + tempoh, 30, function() {
+  return cacheBaca_('leaderboardAwam|' + kumpulan + '|' + tempoh, 60, function() {
     try {
       const zon = "Asia/Kuala_Lumpur";
       const kini = new Date();
@@ -2735,7 +2799,7 @@ function backendGetPublicLeaderboard(data) {
 function backendGetPublicChecklist(data) {
   const kumpulanDiminta = String((data && data.group) || "");
   const mingguDiminta = normalNamaMinggu_(data && data.week);
-  return cacheBaca_('checklistAwam|' + kumpulanDiminta + '|' + mingguDiminta, 30, function() {
+  return cacheBaca_('checklistAwam|' + kumpulanDiminta + '|' + mingguDiminta, 60, function() {
     try {
       const kumpulanData = bacaTab_(SHEET_NAME_GROUPS, 4);
       const senaraiKumpulan = [];
@@ -2809,7 +2873,7 @@ function backendGetPublicChecklist(data) {
 // ============================================================
 function backendGetPublicMatrix(data) {
   const kumpulanDiminta = String((data && data.group) || "");
-  return cacheBaca_('matrikAwam|' + kumpulanDiminta, 30, function() {
+  return cacheBaca_('matrikAwam|' + kumpulanDiminta, 60, function() {
     try {
       const kumpulanData = bacaTab_(SHEET_NAME_GROUPS, 4);
       const senaraiKumpulan = [];
@@ -2911,7 +2975,7 @@ function backendGetThumbnails(data) {
   ids.slice(0, 24).forEach(function(id) {
     try {
       const fail = DriveApp.getFileById(String(id));
-      const kunci = 'thumb2_' + kodSemasa_() + '_' + id + '_' + fail.getLastUpdated().getTime();
+      const kunci = 'thumb3_' + kodSemasa_() + '_' + id + '_' + fail.getLastUpdated().getTime();
       let url = cache.get(kunci);
       if (!url) {
         // 1) thumbnailLink rasmi Drive API
@@ -2923,7 +2987,7 @@ function backendGetThumbnails(data) {
           if (meta.getResponseCode() === 200) {
             const info = JSON.parse(meta.getContentText());
             if (info.thumbnailLink) {
-              const pautan = info.thumbnailLink.replace(/=s\d+$/, '=s600');
+              const pautan = info.thumbnailLink.replace(/=s\d+$/, '=s320');
               const imej = UrlFetchApp.fetch(pautan,
                 { headers: kepala, muteHttpExceptions: true });
               if (imej.getResponseCode() === 200) {
@@ -2976,6 +3040,7 @@ function bacaTetapanDb_(kunci) {
   return "";
 }
 function simpanTetapanDb_(kunci, nilai) {
+  _tetapanMemo = null; _tabMemo = {};
   const sheet = getSheetSafe(SHEET_NAME_API, ["Kunci", "Nilai"]);
   const rows = sheet.getLastRow();
   if (rows >= 2) {
@@ -2990,6 +3055,7 @@ function simpanTetapanDb_(kunci, nilai) {
   sheet.appendRow([kunci, nilai]);
 }
 function tetapanMarkah_() {
+  if (_tetapanMemo && _tetapanMemo.markah) return _tetapanMemo.markah;
   try {
     const simpanan = bacaTetapanDb_('MARKAH_TETAPAN');
     if (simpanan) {
@@ -2998,15 +3064,21 @@ function tetapanMarkah_() {
         const v = Number(t[k]);
         hasil[k] = isFinite(v) && v >= 0 ? v : MARKAH_LALAI[k];
       });
+      _tetapanMemo = _tetapanMemo || {}; _tetapanMemo.markah = hasil;
       return hasil;
     }
   } catch (e) {}
-  return Object.assign({}, MARKAH_LALAI);
+  const lalai = Object.assign({}, MARKAH_LALAI);
+  _tetapanMemo = _tetapanMemo || {}; _tetapanMemo.markah = lalai;
+  return lalai;
 }
 function masaResetMarkah_() {
+  if (_tetapanMemo && 'reset' in _tetapanMemo) return _tetapanMemo.reset;
   const v = bacaTetapanDb_('MARKAH_RESET_PADA');
   const masa = v ? new Date(v) : null;
-  return masa && !isNaN(masa.getTime()) ? masa : null;
+  const hasil = masa && !isNaN(masa.getTime()) ? masa : null;
+  _tetapanMemo = _tetapanMemo || {}; _tetapanMemo.reset = hasil;
+  return hasil;
 }
 function pointBarisMarkah_(r, tetapan) {
   // r: baris Ratings (A masa, G bintang, I AI, J refleksi)
@@ -3266,13 +3338,9 @@ function sekatanPenggunaMenunggu_(action, data) {
   const email = String((data && (data.email || data.userEmail || data.teacherEmail ||
     data.adminEmail)) || "").trim().toLowerCase();
   if (!email && !(data && data.userName)) return null;
-  const status = statusPenggunaUntukUpload_({ email: email, userName: data && data.userName });
-  // statusPenggunaUntukUpload pulang AKTIF jika tidak jumpa; sahkan wujud
-  const sheet = getSS().getSheetByName(SHEET_NAME_USER);
-  const rows = sheet ? sheet.getDataRange().getValues() : [];
-  const wujud = email ? cariBarisPengguna_(rows, email) >= 0 :
-    rows.some(function (r, i) { return i > 0 && String(r[1] || "").trim().toLowerCase() ===
-      String(data.userName || "").trim().toLowerCase(); });
+  const infoStatus = infoStatusPengguna_({ email: email, userName: data && data.userName });
+  const status = infoStatus.status;
+  const wujud = infoStatus.wujud;
   if (!wujud || status === "AKTIF") return null;
   return { status: "error", menunggu: status === "MENUNGGU", ditolak: status === "DITOLAK",
     statusPengguna: status, telefonAdmin: telefonAdminSemasa_(),
@@ -3291,7 +3359,7 @@ function jalankanTindakanSekolah_(action, data, req) {
     return { status: "error", message: MESEJ_LESEN_TAMAT };
   }
   KONTEKS_SEKOLAH = jumpa;
-  _ssCache = null; _ssCacheId = "";
+  _ssCache = null; _ssCacheId = ""; _tabMemo = {}; _tetapanMemo = null;
   try {
     if (!databaseSudahSetup_()) {
       return { status: "error", message: MESEJ_SETUP_DATABASE };
@@ -3299,7 +3367,14 @@ function jalankanTindakanSekolah_(action, data, req) {
     const sekatan = sekatanPenggunaMenunggu_(action, data);
     if (sekatan) return sekatan;
     const jalankan = function () { return hantarTindakanSekolah_(action, data); };
-    const hasil = TINDAKAN_TULIS_SEKOLAH.indexOf(action) !== -1
+    // Kunci global hanya untuk tulisan pendek. Kerja berat Drive (muat
+    // naik fail, cipta 45 folder, edit PDF, log masuk Google) berjalan
+    // selari merentas sekolah; bahagian tulis Sheet kritikalnya dikunci
+    // berasingan dalam fungsi masing-masing (cth append Ratings).
+    const TINDAKAN_BERAT_TANPA_KUNCI = ["upload", "saveGroup", "createWeek",
+      "ciptaSemuaFolderMinggu", "googleLogin", "updatePDF", "deleteWeek", "deleteFile"];
+    const hasil = (TINDAKAN_TULIS_SEKOLAH.indexOf(action) !== -1 &&
+        TINDAKAN_BERAT_TANPA_KUNCI.indexOf(action) === -1)
       ? denganKunci_(jalankan) : jalankan();
     if (TINDAKAN_TULIS_SEKOLAH.indexOf(action) !== -1) naikkanVersiCache_();
     return hasil;

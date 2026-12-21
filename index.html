@@ -11,13 +11,15 @@
     <title>eRPH</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="dns-prefetch" href="https://script.google.com">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-menumaster3">
+    <link rel="stylesheet" href="style.css?v=20261221-prestasi1">
 </head>
 <body class="tema-korporat">
 
@@ -506,7 +508,7 @@
                                 </div>
                             </div>
                             <div>
-                                <input type="text" id="mGCariEmel" placeholder="Cari nama atau emel" oninput="binaDropdownEmel()">
+                                <input type="text" id="mGCariEmel" placeholder="Cari nama atau emel" oninput="binaDropdownEmelDebounce()">
                             </div>
                         </div>
                         <p id="mGStatusEmel" class="text-xs mt-3">Pilih satu emel untuk lihat status taggingnya.</p>
@@ -524,13 +526,13 @@
                     
                     <div>
                         <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Emel Admin Kumpulan</label>
-                        <input type="text" id="mGAdmin" placeholder="emel@sekolah.edu.my" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
+                        <input type="text" id="mGAdmin" placeholder="emel@sekolah.edu.my" oninput="semakSenaraiEmelDebounce()" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
                         <p class="nota-medan">Lebih seorang admin? Pisahkan emel dengan koma.</p>
                     </div>
                     
                     <div class="medan-penuh">
                         <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Senarai Emel Ahli (Guru)</label>
-                        <textarea id="mGMembers" placeholder="Satu emel setiap baris" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl h-24 mt-1 bg-slate-100 focus:bg-white transition-all leading-relaxed font-mono text-xs"></textarea>
+                        <textarea id="mGMembers" placeholder="Satu emel setiap baris" oninput="semakSenaraiEmelDebounce()" class="w-full p-4 rounded-xl h-24 mt-1 bg-slate-100 focus:bg-white transition-all leading-relaxed font-mono text-xs"></textarea>
                         <div id="mGAmaranEmel" class="hidden mt-2 p-3 rounded-xl border border-red-200 bg-red-50 text-left">
                             <p id="mGAmaranEmelTeks" class="text-xs font-bold text-red-700 leading-relaxed"></p>
                             <button type="button" onclick="buangEntriBukanEmel()" class="mt-2 bg-red-600 text-white text-xs font-black px-4 py-2 rounded-lg shadow hover:bg-red-500">BUANG ENTRI BUKAN EMEL</button>
@@ -615,7 +617,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-menumaster3"></script>
+    <script src="app.js?v=20261221-prestasi1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">

@@ -1,3 +1,13 @@
+KEMAS KINI TERKINI — PRESTASI PENGGUNA SERENTAK (cache ?v=20261221-prestasi1)
+- Cache berlapis: rekod lesen dicache pelayan 45 saat (200 semak lesen mock hanya buka spreadsheet sekali), senarai kumpulan/pengguna/papan pendahulu/matrik/tetapan cache 45-60 saat diskop sekolah dan dibatalkan automatik bila data ditulis; data besar dipecah ketul supaya cache tidak gagal senyap melebihi had 100KB.
+- Kunci global hanya untuk tulisan pendek: muat naik fail, cipta folder minggu, daftar kumpulan dan log masuk Google berjalan selari merentas sekolah; append rekod kritikal kekal dikunci pendek.
+- Bacaan Sheet kolum perlu sahaja dan memo dalam satu permintaan; status pengguna menunggu dicache; thumbnail lebih ringan (320px) dan dimuat hanya bila kad hampir nampak.
+- Telefon: papan pendahulu/matrik awam papar cache peranti serta-merta kemudian segar senyap, permintaan sama digabung, carian didebounce, muat naik dua fail selari, animasi hormati kurang gerakan.
+- Ujian beban mock 7/7: 200 papan pendahulu tiada bacaan Sheet tambahan selepas cache panas; regresi frontend 25/25, panel pemilik 14/14, menu Master 42/42, kelulusan 18/18, point 9/9, link 13/13, logo 20/20, sesi 6/6, satu script 20/20.
+- Code.gs BERUBAH: selepas publish, tampal Code.gs terkini dan deploy New version pada deployment sedia ada (URL kekal sama) supaya pengoptimuman pelayan berkuat kuasa.
+- Had jujur: Google Sheet/Drive dan kuota akaun pemilik tetap ada had; cache mengurangkan beban berulang dengan banyak tetapi bukan tanpa had. Jika sekolah sangat banyak dan serentak pada minit sama, muat naik fail besar tetap tertakluk kuota Drive/Apps Script akaun pemilik.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail, rata tanpa folder).
+
 KEMAS KINI TERKINI — MENU MASTER IKON BULAT ATAS TENGAH (cache ?v=20261221-menumaster3)
 - Ikon menu Master Admin tidak lagi lonjong: ikon bulat sempurna di atas tengah kad, tajuk dan ringkasan di tengah bawah ikon. Punca lonjong ialah peraturan global yang memotong lebar ikon; kini saiz ikon tetap dan aspect-ratio 1.
 - Kad sekata padat grid 2 lajur telefon, 3-4 lajur komputer, warna ikon berbeza kekal, lencana menunggu jelas, semua butang dan blok berfungsi sama.

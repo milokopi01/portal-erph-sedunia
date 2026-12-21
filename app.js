@@ -795,6 +795,15 @@
                     : '<div class="lb-kosong">Tiada pengguna dalam tapisan ini lagi.</div>');
         }
 
+        let segarAwamBerjalan = false;
+        window.addEventListener('erph-data-segar', function (e) {
+            if (segarAwamBerjalan) return;
+            segarAwamBerjalan = true;
+            const tindakan = e.detail && e.detail.action;
+            const kerja = tindakan === 'getPublicMatrix' ? muatChecklistAwam() : muatLeaderboardAwam();
+            Promise.resolve(kerja).catch(() => {}).finally(() => { segarAwamBerjalan = false; });
+        });
+
         // --- MATRIK HANTARAN RPH: MINGGU 1 hingga minggu terkini ---
         let ckKumpulan = '';
         function tetapChecklist(kumpulan) {
@@ -1348,27 +1357,82 @@
         // - had masa 45 saat supaya app tidak tergantung tanpa maklum balas
         const API_BACA = ['getWeeks', 'getTeacherFiles', 'getAdminSubmissionsData', 'getLeaderboard',
             'getGlobalStats', 'getAllGroups', 'getAllUsers', 'getMasterData', 'getPublicLeaderboard', 'getPublicChecklist', 'getPublicMatrix', 'getMyAiUrl', 'getThumbnails', 'getMarkahTetapan', 'getMyGroups', 'getTetapanSekolah'];
+        const API_TTL = { getPublicLeaderboard: 60000, getPublicMatrix: 60000,
+            getPublicChecklist: 60000, getWeeks: 30000, getAllGroups: 30000,
+            getTetapanSekolah: 60000, getMarkahTetapan: 60000, getLeaderboard: 30000,
+            getGlobalStats: 30000, getThumbnails: 300000 };
+        // Cache kekal peranti hanya data awam selamat (tiada pengguna/kata laluan):
+        // papar serta-merta, segar senyap di belakang.
+        const API_CACHE_KEKAL = ['getPublicLeaderboard', 'getPublicMatrix', 'getPublicChecklist'];
         const apiCache = new Map();
         const apiTerbang = new Map();
+        function kunciCacheKekal(kunci) {
+            return 'erph_cache_' + String(KOD_SEKOLAH_URL || '') + '_' + kunci;
+        }
+        function bacaCacheKekal(kunci) {
+            try {
+                const rekod = JSON.parse(localStorage.getItem(kunciCacheKekal(kunci)) || 'null');
+                if (rekod && rekod.hasil && Date.now() - rekod.masa < 86400000) return rekod;
+            } catch (e) {}
+            return null;
+        }
+        function simpanCacheKekal(kunci, hasil) {
+            try {
+                const teks = JSON.stringify({ masa: Date.now(), hasil: hasil });
+                if (teks.length < 900000) localStorage.setItem(kunciCacheKekal(kunci), teks);
+            } catch (e) {}
+        }
 
         async function runAPI(actionName, payloadData) {
             if (!lesenKomersialAktif) {
                 return { status: 'error', message: 'Lesen sekolah belum aktif.' };
             }
+            const paksaSegar = !!(payloadData && payloadData.__paksaSegar);
             payloadData = Object.assign({}, payloadData || {},
                 { kodSekolah: KOD_SEKOLAH_URL });
+            delete payloadData.__paksaSegar;
             const baca = API_BACA.includes(actionName);
             const kunci = actionName + '|' + JSON.stringify(payloadData || {});
-            if (baca) {
+            const ttl = API_TTL[actionName] || 15000;
+            if (baca && !paksaSegar) {
                 const ada = apiCache.get(kunci);
-                if (ada && Date.now() - ada.masa < 10000) return ada.hasil;
+                if (ada && Date.now() - ada.masa < ttl) return ada.hasil;
                 if (apiTerbang.has(kunci)) return apiTerbang.get(kunci);
+                if (API_CACHE_KEKAL.includes(actionName)) {
+                    const kekal = bacaCacheKekal(kunci);
+                    if (kekal) {
+                        apiCache.set(kunci, kekal);
+                        // Segar senyap; UI awam dimaklumkan bila data baharu sampai.
+                        runAPI(actionName, Object.assign({}, payloadData, { __paksaSegar: true }))
+                            .then(segar => {
+                                if (segar && segar.status === 'success')
+                                    window.dispatchEvent(new CustomEvent('erph-data-segar',
+                                        { detail: { action: actionName } }));
+                            }).catch(() => {});
+                        return kekal.hasil;
+                    }
+                }
             }
+            if (baca && apiTerbang.has(kunci)) return apiTerbang.get(kunci);
             const janji = laksanaAPI(actionName, payloadData, baca).then(hasil => {
                 apiTerbang.delete(kunci);
-                if (baca && hasil) apiCache.set(kunci, { masa: Date.now(), hasil: hasil });
-                if (!baca) apiCache.clear();
+                if (baca && hasil) {
+                    apiCache.set(kunci, { masa: Date.now(), hasil: hasil });
+                    if (API_CACHE_KEKAL.includes(actionName) && hasil.status === 'success')
+                        simpanCacheKekal(kunci, hasil);
+                }
+                if (!baca) {
+                    apiCache.clear();
+                    try {
+                        Object.keys(localStorage)
+                            .filter(k => k.indexOf('erph_cache_') === 0)
+                            .forEach(k => localStorage.removeItem(k));
+                    } catch (e) {}
+                }
                 return hasil;
+            }, function (ralat) {
+                apiTerbang.delete(kunci);
+                throw ralat;
             });
             if (baca) apiTerbang.set(kunci, janji);
             return janji;
@@ -1906,21 +1970,20 @@
 
             let success = 0;
             let errors = [];
-            
             showLoading(true, "MENYEDIAKAN MUAT NAIK...");
-
-            for (let i = 0; i < files.length; i++) {
-                const f = files[i];
-                const progressTxt = `MENGHANTAR FAIL (${i+1}/${files.length}):\n${f.name}`;
-                document.getElementById('loadText').innerText = progressTxt;
-                
-                try {
-                    await uploadSingleFile(f, wk);
-                    success++;
-                } catch(e) {
-                    errors.push(`${f.name}: ${e}`);
+            // Dua fail selari: lebih pantas tanpa membebankan pelayan/telefon.
+            let indeksSeterusnya = 0, siap = 0;
+            async function pekerjaMuatNaik() {
+                while (indeksSeterusnya < files.length) {
+                    const f = files[indeksSeterusnya++];
+                    document.getElementById('loadText').innerText =
+                        `MENGHANTAR FAIL (${siap + 1}/${files.length}):\n${f.name}`;
+                    try { await uploadSingleFile(f, wk); success++; }
+                    catch (e) { errors.push(`${f.name}: ${e}`); }
+                    siap++;
                 }
             }
+            await Promise.all([pekerjaMuatNaik(), pekerjaMuatNaik()]);
             
             showLoading(false);
             
@@ -2076,7 +2139,24 @@
             </div>`;
         }
         async function muatThumbnail(bekas, cubaSemula) {
-            const kotak = Array.from(bekas.querySelectorAll('[data-thumb-id]'));
+            let kotak = Array.from(bekas.querySelectorAll('[data-thumb-id]'));
+            if (!cubaSemula && 'IntersectionObserver' in window && kotak.length > 12) {
+                const nampak = kotak.filter(k => {
+                    const r = k.getBoundingClientRect();
+                    return r.bottom > -300 && r.top < window.innerHeight + 300;
+                });
+                const selebihnya = kotak.filter(k => nampak.indexOf(k) === -1);
+                if (selebihnya.length) {
+                    const pemerhati = new IntersectionObserver(function (entri) {
+                        if (entri.some(e => e.isIntersecting)) {
+                            pemerhati.disconnect();
+                            if (bekas.isConnected) muatThumbnail(bekas, true);
+                        }
+                    }, { rootMargin: '300px' });
+                    selebihnya.forEach(k => pemerhati.observe(k));
+                }
+                kotak = nampak.length ? nampak : kotak.slice(0, 12);
+            }
             // Unik sahaja; hanya thumbnail yang BERJAYA dicache. Kegagalan
             // (backend lama, rangkaian, thumbnail fail baharu belum siap)
             // tidak dicache kekal — jika tidak kad tersangkut "Tiada
@@ -3101,6 +3181,17 @@
             return tag;
         }
 
+        const pemasaDebounce = {};
+        function debouncePanggil(nama, fn, ms) {
+            clearTimeout(pemasaDebounce[nama]);
+            pemasaDebounce[nama] = setTimeout(fn, ms || 180);
+        }
+        window.binaDropdownEmelDebounce = function () {
+            debouncePanggil('cariEmel', function () { binaDropdownEmel(); }, 180);
+        };
+        window.semakSenaraiEmelDebounce = function () {
+            debouncePanggil('semakEmel', function () { semakSenaraiEmel(); }, 220);
+        };
         function getEmelPilihan() {
             const el = document.getElementById('mGPilihEmel');
             return el ? el.value : '';
@@ -4719,14 +4810,22 @@ function popupMemuatkan(mesej) {
 /* ============================================================
    Panggilan API pelayan lesen
    ============================================================ */
+var cacheApiPemilik = {};
+var terbangApiPemilik = {};
 function panggilApi(action, data) {
+  var kunciPemilik = action + '|' + JSON.stringify(data || {});
+  if (action === 'senaraiSekolah') {
+    var adaPemilik = cacheApiPemilik[kunciPemilik];
+    if (adaPemilik && Date.now() - adaPemilik.masa < 15000) return Promise.resolve(adaPemilik.hasil);
+    if (terbangApiPemilik[kunciPemilik]) return terbangApiPemilik[kunciPemilik];
+  }
   if (!API_URL) {
     return Promise.reject(new Error(
       "API_URL baris 5 belum diisi. " +
       "Isi URL Web App satu script pada baris 5 index.html dahulu."));
   }
   var badan = Object.assign({}, data || {}, { kataLaluanPemilik: kataLaluanPemilik });
-  return fetch(API_URL, {
+  var janjiPemilik = fetch(API_URL, {
     method: "POST",
     // text/plain mengelakkan preflight CORS pada Web App Apps Script.
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -4752,6 +4851,19 @@ function panggilApi(action, data) {
     }
     throw ralat;
   });
+  if (action === 'senaraiSekolah') {
+    terbangApiPemilik[kunciPemilik] = janjiPemilik.then(function (hasil) {
+      delete terbangApiPemilik[kunciPemilik];
+      cacheApiPemilik[kunciPemilik] = { masa: Date.now(), hasil: hasil };
+      return hasil;
+    }, function (ralat) {
+      delete terbangApiPemilik[kunciPemilik];
+      throw ralat;
+    });
+    return terbangApiPemilik[kunciPemilik];
+  }
+  cacheApiPemilik = {};
+  return janjiPemilik;
 }
 
 /* ============================================================

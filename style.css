@@ -3194,3 +3194,10 @@ html,body{overflow-x:hidden}
     font-size:23px!important}
   .butang-menu-master strong{font-size:12.8px!important}
 }
+
+/* Prestasi telefon: render baris panjang hanya bila hampir nampak,
+   animasi hormati tetapan kurang gerakan peranti. */
+.lb-baris, .ck-matrik tbody tr { content-visibility: auto; contain-intrinsic-size: auto 52px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
