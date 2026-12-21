@@ -1,3 +1,11 @@
+KEMAS KINI TERKINI — AUDIT PAPARAN TELEFON SEMUA SKRIN (cache ?v=20261221-telefon1)
+- Semua skrin diaudit Chromium lebar telefon 360px dan 390px: portal awam, papan pendahulu, matrik, popup log masuk/daftar, Pilih Kumpulan kosong dan ada kumpulan, ruang guru, panel ketua dan semakan fail, panel Master Admin, panel pemilik masuk/kad/borang, kod sekolah, lesen tamat dan popup menunggu kelulusan.
+- Kad langkah 1-3 Pilih Kumpulan kini padat sebaris ikon+teks (tinggi kad turun 1,207px kepada 735px pada 360px); SALIN EMEL dan SEMAK SEMULA KUMPULAN kekal besar mesra jari.
+- Butang DASHBOARD UTAMA pada telefon jadi bar bawah tetap lebar penuh dan disorok apabila panel tab/popup/overlay aktif, supaya tidak menutup kandungan.
+- Hero aliran kerja 2x2 padat, podium nama tidak pecah huruf, matrik/legenda padat, folder minggu grid 3 lajur, kad fail tidak melepasi skrin, bintang ketua 44px, popup tengah tidak terpotong, input 16px elak zum automatik.
+- Tiada limpahan mendatar halaman pada semua skrin telefon; paparan komputer disemak tidak rosak. Code.gs tidak diubah dalam kemas kini paparan ini — deploy semula tidak diperlukan untuk perubahan telefon ini.
+- Fail GitHub: index.html, style.css, app.js, Code.gs, BACA-SAYA.txt, PANDUAN-KOMERSIAL.md, SOP-Komersial-eRPH-Sekolah.md (semua fail dalam zip ini, rata tanpa folder).
+
 eRPH KOMERSIAL — SATU APPS SCRIPT UNTUK SEMUA SEKOLAH
 =====================================================
 

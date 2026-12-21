@@ -2740,3 +2740,227 @@ html,body{overflow-x:hidden}
   #panelPemilikApp .pp-baris-salin-butang{gap:5px}
   #panelPemilikApp .pp-btn-salin{padding:8px 9px;font-size:12px}
 }
+
+/* ============================================================
+   AUDIT TELEFON 2026-12-21 — semua skrin padat & mesra jari
+   ============================================================ */
+@media(max-width:640px){
+  html,body{overflow-x:hidden!important}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}
+  .bekas-utama{padding:10px 10px 28px!important;width:100%!important}
+  .glass-panel,#masterPanel,#leaderboardAwam,#checklistAwam,#groupSelectionPanel,#guruPanel,#adminPanel{
+    border-radius:20px!important}
+  #groupSelectionPanel,#guruPanel,#adminPanel,#masterPanel{padding:16px 14px!important;margin-top:14px!important}
+  #leaderboardAwam,#checklistAwam{padding:18px 14px!important;margin-top:14px!important}
+
+  /* Nav: identiti ringkas, butang sentuh 44px */
+  .nav-inner{padding:8px 10px!important;gap:8px!important}
+  .logo-3d{width:42px!important;height:42px!important;flex:0 0 42px!important}
+  .jenama .sub{display:none!important}
+  .jenama .nama{font-size:12.5px!important}
+  .identiti-sesi{max-width:104px!important;padding:5px 8px!important}
+  .identiti-sesi .material-icons{display:none!important}
+  .identiti-teks b{font-size:11px!important}
+  .identiti-teks small{font-size:9.5px!important}
+  #groupBtn,#switchRoleBtn,#changePassBtn,#logoutBtn,.butang-nav-login{
+    min-width:44px!important;min-height:44px!important;padding:9px!important}
+
+  /* Hero + aliran kerja 2x2 padat */
+  .hero{padding:18px 16px!important;border-radius:20px!important;margin-bottom:14px!important}
+  .hero .lencana{font-size:9.5px!important;letter-spacing:.14em!important;padding:6px 10px!important}
+  .hero h1{font-size:29px!important;line-height:1.12!important;margin:11px 0 7px!important}
+  .hero p{font-size:13.5px!important;line-height:1.55!important}
+  .aliran-kerja{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important;
+    margin-top:15px!important;padding:10px!important}
+  .anak-panah-aliran{display:none!important}
+  .langkah-aliran{gap:9px!important;padding:10px!important;border-radius:15px!important;align-items:flex-start!important}
+  .medalion-aliran{width:42px!important;height:42px!important;flex:0 0 42px!important;border-radius:13px!important}
+  .medalion-aliran .material-icons{font-size:21px!important}
+  .langkah-aliran strong{font-size:13px!important;line-height:1.25!important}
+  .langkah-aliran small{font-size:11px!important;line-height:1.35!important}
+
+  /* Papan pendahulu */
+  .lb-kepala{margin-bottom:12px!important}
+  .lb-kepala h2{font-size:24px!important;line-height:1.18!important}
+  .lb-kepala p{font-size:10.5px!important;letter-spacing:.08em!important;line-height:1.5!important}
+  .lb-tapis{gap:7px!important;margin-bottom:7px!important}
+  .lb-cip{min-height:44px!important;padding:9px 13px!important;font-size:12.5px!important}
+  .lb-kumpulan-baris{padding:3px 1px 8px!important;gap:7px!important}
+  .lb-podium{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;
+    align-items:stretch!important;margin:8px 0 12px!important}
+  .lb-podium-kad{padding:12px 5px 10px!important;border-radius:16px!important;min-width:0!important}
+  .lb-podium-kad.emas{padding-top:14px!important}
+  .lb-trofi,.lb-podium-kad.emas .lb-trofi{width:32px!important;height:32px!important;font-size:15px!important;margin:0 auto!important}
+  .lb-avatar,.lb-podium-kad.emas .lb-avatar{width:44px!important;height:44px!important;font-size:15px!important;margin:7px auto!important}
+  .lb-podium-nama{font-size:11.5px!important;line-height:1.3!important;overflow-wrap:normal!important;
+    word-break:normal!important;hyphens:none!important}
+  .lb-podium-kumpulan{font-size:9px!important;letter-spacing:.04em!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+  .lb-podium-bintang{font-size:18px!important;margin-top:5px!important}
+  .lb-baris{gap:9px!important;padding:10px!important}
+  .lb-kedudukan{flex-basis:34px!important;height:34px!important}
+  .lb-nama{font-size:13px!important}
+  .lb-bintang{font-size:15px!important}
+
+  /* Matrik */
+  .ck-kawal{justify-content:space-between!important;gap:8px!important;margin-bottom:11px!important}
+  .ck-pilih{flex:1 1 auto!important;min-width:0!important;height:48px!important}
+  .ck-ringkasan{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin-bottom:11px!important}
+  .ck-kad{padding:12px 6px 10px!important;border-radius:16px!important;min-height:78px!important}
+  .ck-nombor{font-size:27px!important}
+  .ck-label{font-size:9.5px!important;letter-spacing:.06em!important;line-height:1.35!important}
+  .ck-bar{height:13px!important;margin-bottom:11px!important}
+  .ck-legenda{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px 10px!important;
+    justify-items:start!important;font-size:10.5px!important;margin-bottom:10px!important}
+  .ck-matrik-balut{max-height:430px!important;border-radius:15px!important}
+  .ck-matrik .nama-guru{min-width:132px!important;max-width:142px!important}
+  .ck-matrik th,.ck-matrik td{padding:7px 5px!important}
+  .ck-sel{width:28px!important;height:28px!important}
+
+  /* Pilih kumpulan: kad langkah padat sebaris */
+  .kepala-kumpulan{gap:11px!important;margin-bottom:14px!important;align-items:center!important}
+  .medalion-kumpulan{width:48px!important;height:48px!important;border-radius:15px!important}
+  .medalion-kumpulan .material-icons{font-size:26px!important}
+  .kepala-kumpulan h2{font-size:21px!important;line-height:1.15!important}
+  .kepala-kumpulan p{font-size:12.5px!important;line-height:1.4!important}
+  .senarai-kumpulan{gap:10px!important}
+  .salam-kumpulan{font-size:13.5px!important;line-height:1.5!important}
+  .kad-belum-kumpulan{padding:18px 14px!important;border-radius:20px!important}
+  .lencana-masuk{font-size:11px!important;padding:7px 11px!important}
+  .ikon-belum-kumpulan{width:56px!important;height:56px!important;margin:14px auto 10px!important;border-radius:18px!important}
+  .ikon-belum-kumpulan .material-icons{font-size:31px!important}
+  .kad-belum-kumpulan h3{font-size:21px!important;line-height:1.25!important}
+  .teks-belum-kumpulan{font-size:13.5px!important;line-height:1.55!important;margin-top:7px!important}
+  .pil-emel-saya{display:flex!important;width:100%!important;justify-content:center!important;
+    margin-top:13px!important;padding:11px 12px!important;border-radius:14px!important;font-size:13px!important}
+  .pil-emel-saya b{min-width:0!important;overflow-wrap:anywhere!important}
+  .langkah-kumpulan{grid-template-columns:1fr!important;gap:8px!important;margin-top:14px!important}
+  .langkah{display:grid!important;grid-template-columns:38px 1fr!important;column-gap:11px!important;
+    align-items:center!important;padding:11px 12px!important;border-radius:15px!important;min-height:64px!important}
+  .langkah span{grid-row:1/3!important;width:38px!important;height:38px!important;margin:0!important;border-radius:12px!important}
+  .langkah b{font-size:14px!important;line-height:1.3!important}
+  .langkah small{margin-top:2px!important;font-size:12px!important;line-height:1.4!important}
+  .tindakan-kumpulan{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;margin-top:14px!important}
+  .butang-salin-emel,.butang-semak-kumpulan{width:100%!important;min-height:52px!important;
+    padding:12px 14px!important;border-radius:15px!important;font-size:14px!important}
+  .kad-pilih-kumpulan{flex-wrap:nowrap!important;gap:11px!important;padding:14px!important;border-radius:18px!important;min-height:82px!important}
+  .ikon-pilih-kumpulan{width:50px!important;height:50px!important;border-radius:15px!important}
+  .ikon-pilih-kumpulan .material-icons{font-size:27px!important}
+  .info-pilih-kumpulan{flex:1 1 auto!important;min-width:0!important}
+  .info-pilih-kumpulan b{font-size:16px!important;line-height:1.25!important}
+  .info-pilih-kumpulan small{font-size:12px!important;line-height:1.4!important}
+  .lencana-peranan{display:none!important}
+  .anak-panah-kumpulan{margin-left:0!important;flex:0 0 auto!important}
+
+  /* Guru + ketua */
+  #guruPanel>div:first-child,#adminPanel>div:first-child{gap:10px!important}
+  #welcomeGuru{font-size:21px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+  #myStats{padding:9px 11px!important;flex:0 0 auto!important}
+  .guru-susun{gap:16px!important}
+  #weekList,#adminWeekList{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:10px!important}
+  #weekList .card-week,#adminWeekList .card-week{padding:11px 4px!important;min-height:62px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    font-size:12px!important;line-height:1.3!important;border-radius:14px!important}
+  #weekList .col-span-2,#adminWeekList .col-span-2{grid-column:span 3!important}
+  .minggu-status{font-size:8.5px!important;line-height:1.25!important;margin-top:4px!important}
+  #fileInp{padding:14px!important;font-size:13px!important}
+  .kad-ai{padding:16px!important;border-radius:20px!important}
+  .kad-ai-ikon{width:46px!important;height:46px!important;border-radius:14px!important}
+  .kad-ai-tajuk h3{font-size:20px!important}
+  .kad-ai-langkah{grid-template-columns:repeat(2,1fr)!important;gap:7px!important}
+  .kad-ai-aksi{flex-direction:column!important}
+  .kad-ai-kunci,.kad-ai-padam{min-height:48px!important}
+  #teacherFileList>div,#adminFilesContainer>div{padding:13px!important}
+  #teacherFileList button,#adminFilesContainer button{min-width:44px!important;min-height:44px!important}
+  #adminTeacherGrid{gap:9px!important}
+  #adminTeacherGrid>div{padding:13px!important}
+  .star-icon{font-size:28px!important;padding:4px!important}
+
+  /* Master Admin */
+  #masterPanel h2{font-size:21px!important;margin-bottom:14px!important}
+  #masterPanel>div{margin-bottom:16px!important}
+  #blokLesenMaster,#blokTetapanSekolah,#blokTukarKodMaster,#blokMarkah,#blokPendaftaranMenunggu{
+    padding:15px!important;border-radius:18px!important}
+  .grid-tetapan-sekolah,.grid-tukar-kod{grid-template-columns:1fr!important;gap:12px!important}
+  #masterPanel input,#masterPanel select,#masterPanel textarea{font-size:16px!important;min-height:48px!important}
+  #masterPanel button{min-height:44px!important}
+  .kad-menunggu{padding:13px!important}
+  .butang-lulus,.butang-tolak{min-height:46px!important;padding:10px 16px!important;font-size:12px!important}
+  #masterUserList,#masterStatsList{height:auto!important;max-height:360px!important}
+  #masterUserList>div,#masterGroupList>div{overflow-wrap:anywhere!important}
+  .aspek-markah{gap:10px!important;padding:12px!important}
+  .panduan-mula-master{padding:15px!important;margin-bottom:14px!important}
+
+  /* Popup log masuk/daftar + Swal tengah */
+  .popup-login-overlay{padding:10px!important;place-items:start center!important}
+  .kad-popup-login{width:100%!important;max-height:calc(100dvh - 20px)!important;
+    padding:18px 16px!important;border-radius:22px!important;margin:0 auto!important}
+  .logo-popup-login{width:58px!important;height:58px!important;margin-bottom:8px!important}
+  #tajukPopupLogin{font-size:25px!important}
+  .nama-sekolah-popup{font-size:12px!important;line-height:1.4!important}
+  .ayat-google-login,.nota-google-sahaja{font-size:12.5px!important;line-height:1.55!important}
+  .amaran-satu-emel{font-size:12px!important;padding:11px 12px!important}
+  .pautan-lihat-dahulu,.pautan-master-admin,.pautan-google-gagal{min-height:44px!important}
+  .swal2-container{padding:10px!important}
+  .swal2-popup{width:100%!important;max-width:calc(100vw - 20px)!important;
+    max-height:calc(100dvh - 20px)!important;overflow-y:auto!important;
+    padding:22px 18px 18px!important;border-radius:22px!important}
+  .swal2-title{font-size:22px!important;line-height:1.25!important}
+  .swal2-html-container{font-size:13.5px!important;line-height:1.6!important;overflow-wrap:anywhere!important}
+  .swal2-actions{display:grid!important;grid-template-columns:1fr!important;width:100%!important;gap:9px!important}
+  .swal2-confirm,.swal2-cancel,.swal2-deny{width:100%!important;min-height:50px!important;margin:0!important}
+
+  /* Kod sekolah / lesen / kaki */
+  #lesenTamatOverlay .kad{width:calc(100vw - 24px)!important;max-width:420px!important;
+    padding:24px 18px!important;border-radius:22px!important}
+  .kaki-portal{padding:18px 12px 6px!important;margin-top:20px!important}
+  .kaki-pautan button{min-height:44px!important}
+
+  /* Dashboard utama: bar bawah tetap, tidak tutup kandungan akhir */
+  #btnDashboardUtama{left:10px!important;right:10px!important;
+    bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;
+    min-height:52px!important;justify-content:center!important;padding:12px 16px!important;
+    font-size:13px!important;border-radius:16px!important}
+  body:has(.tab-content.active-tab) #btnDashboardUtama,
+  body:has(.swal2-container) #btnDashboardUtama,
+  body:has(#overlayDashboard:not(.hidden)) #btnDashboardUtama{display:none!important}
+  #overlayDashboard{padding:12px 10px 28px!important}
+  #btnTutupDashboard{min-height:44px!important}
+
+  /* Panel pemilik + borang modal */
+  #panelPemilikApp .pp-kepala{gap:10px!important}
+  #panelPemilikApp .pp-butang-atas{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+  #panelPemilikApp .pp-butang-atas .pp-btn{min-height:50px!important}
+  #panelPemilikApp input,#panelPemilikApp select,#panelPemilikApp textarea{font-size:16px!important;min-height:48px!important}
+  #panelPemilikApp .pp-lapik-modal{padding:8px!important;align-items:start!important}
+  #panelPemilikApp .pp-kotak-modal{width:100%!important;max-width:calc(100vw - 16px)!important;
+    max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;
+    padding:18px 15px!important;border-radius:20px!important}
+  #panelPemilikApp .pp-kotak-modal .pp-grid-2{grid-template-columns:1fr!important}
+  #panelPemilikApp .pp-kotak-modal button{min-height:48px!important}
+}
+@media(max-width:380px){
+  .hero h1{font-size:27px!important}
+  .aliran-kerja{gap:7px!important;padding:8px!important}
+  .langkah-aliran{padding:9px!important}
+  .medalion-aliran{width:38px!important;height:38px!important;flex-basis:38px!important}
+  .lb-podium{gap:6px!important}
+  .lb-podium-kad{padding:10px 3px 9px!important}
+  .lb-podium-nama{font-size:10.5px!important}
+  #weekList,#adminWeekList{gap:7px!important;padding:8px!important}
+  .identiti-sesi{display:none!important}
+}
+@media(max-width:640px){
+  .material-icons{max-width:1.25em!important;overflow:hidden!important;flex:0 0 auto!important}
+  .medalion-aliran,.medalion-kumpulan,.ikon-belum-kumpulan,.logo-popup-login{overflow:hidden!important}
+  .popup-login-overlay{align-items:start!important;justify-items:center!important;padding-top:10px!important}
+  .kad-popup-login{margin-top:0!important}
+  #teacherFileList,#adminFilesContainer{min-width:0!important}
+  #teacherFileList>div,#adminFilesContainer>div{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+  .thumb-fail{height:160px!important;max-width:100%!important}
+  #teacherFileList .flex,#adminFilesContainer .flex{min-width:0!important}
+  #teacherFileList .flex-1,#adminFilesContainer .flex-1{min-width:0!important}
+  #teacherFileList p.truncate,#adminFilesContainer p.truncate{max-width:100%!important}
+  .star-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    width:44px!important;height:44px!important;min-width:44px!important}
+  .btn-ulasan{min-height:44px!important}
+}
