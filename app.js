@@ -3095,7 +3095,7 @@
             teksButang.textContent = terpilih
                 ? (terpilih.name || terpilih.email) + ' — ' + terpilih.email
                     + (terpilih.tag.length ? '  [' + terpilih.tag.join(' • ') + ']' : '  [BELUM DITAG]')
-                : '— Pilih emel berdaftar (' + senarai.length + ') —';
+                : 'Pilih emel (' + senarai.length + ')';
 
             const ringkasan = document.getElementById('mGRingkasanEmel');
             if (ringkasan) {
@@ -4892,19 +4892,19 @@ function bukaBorangSekolah(sekolah) {
       '<input type="date" id="pp-fTamat" value="' + escapeHtml(s.tarikhTamat || "") + '">' +
     "</div></div>" +
     '<label for="pp-fNamaLink">Nama link sekolah (pilihan)</label>' +
-    '<input type="text" id="pp-fNamaLink" value="' + escapeHtml(s.namaLink || "") + '" placeholder="cth: skselama — kosong = guna kod sekolah">' +
+    '<input type="text" id="pp-fNamaLink" value="' + escapeHtml(s.namaLink || "") + '" placeholder="cth: skselama">' +
     '<p class="pp-mesej-modal">Link portal jadi <b>?sekolah=' + escapeHtml(s.namaLink || "skselama") + '</b>. ' +
     'Huruf kecil a-z, nombor dan sengkang sahaja, unik untuk sekolah ini. ' +
     'Kosongkan untuk guna kod sekolah pada link. Link kod sekolah asal tetap berfungsi. ' +
     '<b>Jika nama link ditukar, link nama lama berhenti berfungsi</b> — beri link baharu kepada sekolah.</p>' +
     '<label for="pp-fSheetId">ID Sheet database sekolah (pilihan)</label>' +
-    '<input type="text" id="pp-fSheetId" value="' + escapeHtml(s.sheetId || "") + '" placeholder="Kosong = auto database pemilik">' +
+    '<input type="text" id="pp-fSheetId" value="' + escapeHtml(s.sheetId || "") + '" placeholder="Kosong = auto cipta">' +
     '<p class="pp-mesej-modal"><b>Kosong bermaksud auto database pemilik:</b> Sheet database berasingan akan dicipta automatik dalam akaun pemilik semasa simpan. Jika sekolah beri ID sendiri, cara salin: buka Google Sheet sekolah itu, alamatnya docs.google.com/spreadsheets/d/<b>ID-SHEET</b>/edit — bahagian selepas /d/ itulah ID. Boleh tampal URL penuh.</p>' +
     '<label for="pp-fFolderId">ID folder Google Drive sekolah (pilihan)</label>' +
-    '<input type="text" id="pp-fFolderId" value="' + escapeHtml(s.driveFolderId || "") + '" placeholder="Kosong = auto database pemilik">' +
+    '<input type="text" id="pp-fFolderId" value="' + escapeHtml(s.driveFolderId || "") + '" placeholder="Kosong = auto cipta">' +
     '<p class="pp-mesej-modal"><b>Kosong bermaksud auto database pemilik:</b> folder Drive berasingan dicipta automatik dalam akaun pemilik. Nota privasi: database auto pemilik dikongsi pautan editor — sesiapa yang ada pautan boleh edit, jadi sekolah digalakkan beri ID sendiri dan kongsi (editor) kepada akaun pemilik. Simpan terus berkuat kuasa.</p>' +
     '<label for="pp-fKodMaster">Kata laluan Master Admin sekolah (pilihan)</label>' +
-    '<input type="text" id="pp-fKodMaster" value="' + escapeHtml(s.kodMaster || "") + '" placeholder="Kosong = dijana automatik unik">' +
+    '<input type="text" id="pp-fKodMaster" value="' + escapeHtml(s.kodMaster || "") + '" placeholder="Kosong = auto jana">' +
     '<p class="pp-mesej-modal">Kod unik sekolah ini untuk Akses Master Admin. Kosongkan semasa daftar untuk dijana automatik. Master Admin sekolah boleh tukar sendiri di portal mereka; jika mereka lupa, pemilik boleh lihat kata laluan semasa pada kad sekolah dan reset dengan butang RESET KATA LALUAN MASTER. Simpan terus berkuat kuasa.</p>' +
     '<label for="pp-fLogo">Logo sekolah — muat naik imej atau tampal URL</label>' +
     '<div class="pp-baris-logo">' +
@@ -4916,7 +4916,7 @@ function bukaBorangSekolah(sekolah) {
         "</div>" +
         '<input type="url" id="pp-fLogo" value="' +
           escapeHtml(String(s.logoUrl || "").indexOf("data:image/") === 0 ? "" : (s.logoUrl || "")) +
-          '" placeholder="atau tampal URL logo https://…/logo.png">' +
+          '" placeholder="URL logo (pilihan)">' +
         '<p class="pp-mesej-modal" id="pp-statusLogo"></p>' +
       "</div>" +
     "</div>" +
@@ -4934,7 +4934,7 @@ function bukaBorangSekolah(sekolah) {
       '<input type="tel" id="pp-fTelefon" value="' + escapeHtml(s.telefon || "") + '" placeholder="01X-XXXXXXX">' +
     "</div></div>" +
     '<label for="pp-fCatatan">Catatan</label>' +
-    '<textarea id="pp-fCatatan" placeholder="Catatan dalaman pemilik (tidak dipaparkan kepada sekolah)">' +
+    '<textarea id="pp-fCatatan" placeholder="Catatan dalaman pemilik">' +
       escapeHtml(s.catatan || "") + "</textarea>" +
     '<div class="pp-butang-modal">' +
       '<button type="button" class="pp-btn pp-putih" id="pp-btnBorangBatal">Batal</button>' +

@@ -2964,3 +2964,111 @@ html,body{overflow-x:hidden}
     width:44px!important;height:44px!important;min-width:44px!important}
   .btn-ulasan{min-height:44px!important}
 }
+
+/* ============================================================
+   TELEFON-DAHULU v2 2026-12-21 — guru guna telefon:
+   fon wajar, placeholder penuh, kad padat satu lajur logik
+   ============================================================ */
+.nota-medan{font-size:11.5px;color:#64748B;font-weight:600;margin-top:6px;line-height:1.45}
+@media(max-width:640px){
+  body{font-size:15px!important;line-height:1.55!important;letter-spacing:normal!important}
+  .bekas-utama{padding:10px 10px 84px!important}
+  .glass-panel,#masterPanel{padding:15px 13px!important;border-radius:20px!important}
+  h1{letter-spacing:normal!important}
+  h2{font-size:21px!important;line-height:1.25!important;letter-spacing:normal!important}
+  h3{font-size:15px!important;line-height:1.35!important;letter-spacing:.02em!important}
+  h4{letter-spacing:normal!important}
+  p,li{font-size:14px!important;line-height:1.55!important;letter-spacing:normal!important}
+  label{font-size:12px!important;font-weight:800!important;letter-spacing:.03em!important;line-height:1.4!important}
+  .tracking-wider,.tracking-widest,.tracking-wide,.tracking-tighter{letter-spacing:.03em!important}
+  /* Medan: fon tepat 16px, placeholder lebih kecil supaya penuh nampak */
+  input[type="text"],input[type="password"],input[type="email"],input[type="tel"],
+  input[type="number"],input[type="date"],input[type="search"],select,textarea{
+    font-size:16px!important;font-weight:500!important;line-height:1.4!important;
+    padding:11px 12px!important;min-height:48px!important;border-radius:13px!important;
+    width:100%!important;max-width:100%!important;letter-spacing:normal!important}
+  input::placeholder,textarea::placeholder{font-size:14px!important;font-weight:500!important;
+    color:#6B7C93!important;letter-spacing:normal!important}
+  textarea{min-height:88px!important}
+  input[type="color"]{height:48px!important;padding:5px!important}
+  input[type="file"]{font-size:14px!important;padding:12px!important;min-height:52px!important}
+  .dropdown-emel-butang{height:52px!important;padding:8px 8px 8px 12px!important;
+    font-size:15px!important;font-weight:600!important;letter-spacing:normal!important}
+  .dropdown-emel-chevron{flex-basis:36px!important;height:36px!important}
+  .borang-kumpulan{gap:13px!important}
+  .borang-kumpulan>div>input[type="text"]{height:52px!important}
+  .pemilih-emel{padding:13px!important;border-radius:16px!important}
+  .baris-pemilih{gap:9px!important}
+  .baris-tag button{min-height:50px!important;font-size:13px!important;letter-spacing:.02em!important}
+  /* Kad/blok Master padat */
+  #masterPanel>div{margin-bottom:13px!important}
+  #blokLesenMaster,#blokTetapanSekolah,#blokTukarKodMaster,#blokMarkah,
+  #blokPendaftaranMenunggu,#masterPanel .bg-slate-800{padding:14px!important;border-radius:17px!important}
+  .grid-tetapan-sekolah{gap:11px!important}
+  .grid-tetapan-sekolah label{font-size:11.5px!important;letter-spacing:.04em!important}
+  .grid-tetapan-sekolah input{margin-top:5px!important}
+  .panduan-mula-master{padding:14px!important;margin-bottom:13px!important;border-radius:17px!important}
+  .panduan-mula-master h3{font-size:15px!important;margin-bottom:8px!important}
+  .panduan-mula-master ol{margin:0 0 11px!important;padding-left:20px!important}
+  .panduan-mula-master li{font-size:13.5px!important;line-height:1.5!important;margin-bottom:6px!important}
+  .butang-panduan-mula{width:100%!important;min-height:50px!important;font-size:13px!important;letter-spacing:.04em!important}
+  /* Kad markah sebaris: teks kiri, nombor kanan */
+  #senaraiAspekMarkah{gap:9px!important}
+  .aspek-markah{flex-direction:row!important;align-items:center!important;gap:10px!important;
+    padding:11px 12px!important;border-radius:15px!important}
+  .aspek-markah span{flex:1!important;min-width:0!important}
+  .aspek-markah b{font-size:13.5px!important}
+  .aspek-markah small{font-size:11.5px!important;min-height:0!important;line-height:1.4!important}
+  .aspek-markah input{width:72px!important;flex:0 0 72px!important;text-align:center!important;
+    padding:9px 6px!important;min-height:48px!important}
+  .aspek-markah em{font-size:10px!important}
+  /* Senarai pengguna/kumpulan: teks penuh atas, butang baris bawah */
+  #masterUserList>div,#masterGroupList>div{flex-direction:column!important;align-items:stretch!important;
+    gap:9px!important;padding:12px!important;border-radius:15px!important}
+  #masterUserList>div>div:first-child,#masterGroupList>div>div:first-child{min-width:0!important}
+  #masterUserList p,#masterGroupList p,#masterGroupList h4{white-space:normal!important;
+    overflow-wrap:anywhere!important;text-overflow:clip!important}
+  #masterUserList>div>div:last-child{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:7px!important}
+  #masterUserList>div>div:last-child button{min-height:44px!important;padding:8px!important}
+  #masterGroupList>div>div:last-child{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+  #masterGroupList>div>div:last-child button{min-height:44px!important;font-size:12px!important}
+  .kad-menunggu{padding:12px!important;border-radius:15px!important}
+  /* Hero/papan/matrik lebih padat */
+  .hero{padding:16px 14px!important}
+  .hero h1{font-size:26px!important}
+  .hero p{font-size:13.5px!important;line-height:1.55!important}
+  .langkah-aliran strong{font-size:12.5px!important}
+  .langkah-aliran small{font-size:11px!important}
+  .lb-kepala h2,#checklistAwam h2{font-size:22px!important}
+  .lb-baris{padding:9px 10px!important}
+  .ck-kad{min-height:70px!important;padding:10px 5px 8px!important}
+  .ck-nombor{font-size:24px!important}
+  /* Guru/ketua */
+  #welcomeGuru{font-size:20px!important}
+  .kad-ai{padding:14px!important}
+  .kad-ai-tajuk h3{font-size:18px!important}
+  #teacherFileList>div,#adminFilesContainer>div{padding:12px!important;border-radius:16px!important}
+  .thumb-fail{height:140px!important}
+  /* Popup + pemilik */
+  .kad-popup-login{padding:16px 15px!important}
+  #tajukPopupLogin{font-size:23px!important}
+  #panelPemilikApp{font-size:14.5px!important}
+  #panelPemilikApp .pp-kad{padding:15px 13px!important;border-radius:18px!important}
+  #panelPemilikApp h1{font-size:20px!important;letter-spacing:normal!important}
+  #panelPemilikApp h2{font-size:17px!important}
+  #panelPemilikApp label{font-size:12px!important}
+  #panelPemilikApp .pp-kotak-modal{padding:16px 14px!important}
+  .kaki-portal{padding:16px 10px 4px!important}
+}
+@media(max-width:430px){
+  .hero h1{font-size:25px!important}
+  .lb-podium-nama{font-size:11px!important}
+  #masterUserList>div>div:last-child{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+}
+@media(max-width:640px){
+  .popup-login-overlay{align-items:center!important;padding:12px 10px!important}
+  .kad-popup-login{max-height:calc(100dvh - 24px)!important}
+  input[type="file"].hidden{display:none!important}
+  .grid-tetapan-sekolah small{letter-spacing:normal!important;text-transform:none!important;
+    font-size:11.5px!important;line-height:1.5!important}
+}

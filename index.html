@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-telefon1">
+    <link rel="stylesheet" href="style.css?v=20261221-telefon2">
 </head>
 <body class="tema-korporat">
 
@@ -396,7 +396,7 @@
                             <button type="button" class="btn-logo btn-logo-buang" onclick="buangLogoTetapan()">BUANG LOGO</button>
                         </div>
                         <input type="file" id="failLogoTetapan" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="muatNaikLogoTetapan(this)">
-                        <input type="text" id="tetapanLogoSekolah" placeholder="atau tampal URL logo https://... (kosongkan jika tiada)" oninput="urlLogoTetapanBerubah()">
+                        <input type="text" id="tetapanLogoSekolah" placeholder="Tampal URL logo (pilihan)" oninput="urlLogoTetapanBerubah()">
                         <small class="status-logo-tetapan" id="statusLogoTetapan">PNG, JPG atau WebP, maks 5MB. Logo dikecilkan automatik.</small>
                     </div>
                     <label>Warna Tema<input type="color" id="tetapanWarnaSekolah" value="#1D4ED8" oninput="pratontonTetapanSekolah()"></label>
@@ -416,7 +416,7 @@
                 <div class="grid-tetapan-sekolah">
                     <label>Kata Laluan Semasa<input type="password" id="kodMasterSemasa" placeholder="Kata laluan Master semasa" autocomplete="current-password"></label>
                     <label>Kata Laluan Baharu<input type="password" id="kodMasterBaharu" placeholder="Minimum 6 aksara" autocomplete="new-password"></label>
-                    <label>Sahkan Kata Laluan Baharu<input type="password" id="kodMasterSahkan" placeholder="Taip semula kata laluan baharu" autocomplete="new-password"></label>
+                    <label>Sahkan Kata Laluan Baharu<input type="password" id="kodMasterSahkan" placeholder="Taip semula kata laluan" autocomplete="new-password"></label>
                 </div>
                 <button type="button" onclick="tukarKodMasterSendiri()" class="btn-reset-markah mt-4">TUKAR KATA LALUAN MASTER</button>
             </div>
@@ -481,7 +481,7 @@
                             <div>
                                 <div class="dropdown-emel" id="mGDropdownEmel">
                                     <button type="button" class="dropdown-emel-butang" onclick="toggleDropdownEmel(event)" aria-haspopup="listbox">
-                                        <span class="dropdown-emel-teks" id="mGPilihEmelTeks">Memuatkan senarai emel berdaftar…</span>
+                                        <span class="dropdown-emel-teks" id="mGPilihEmelTeks">Memuatkan senarai emel…</span>
                                         <span class="dropdown-emel-chevron">▾</span>
                                     </button>
                                     <div class="dropdown-emel-panel" id="mGPanelEmel" role="listbox"></div>
@@ -489,7 +489,7 @@
                                 </div>
                             </div>
                             <div>
-                                <input type="text" id="mGCariEmel" placeholder="Cari nama / emel / kumpulan" oninput="binaDropdownEmel()">
+                                <input type="text" id="mGCariEmel" placeholder="Cari nama atau emel" oninput="binaDropdownEmel()">
                             </div>
                         </div>
                         <p id="mGStatusEmel" class="text-xs mt-3">Pilih satu emel untuk lihat status taggingnya.</p>
@@ -507,17 +507,18 @@
                     
                     <div>
                         <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Emel Admin Kumpulan</label>
-                        <input type="text" id="mGAdmin" placeholder="emel admin, pisahkan dengan koma jika lebih seorang" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
+                        <input type="text" id="mGAdmin" placeholder="emel@sekolah.edu.my" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl mt-1 bg-slate-100 focus:bg-white transition-all font-bold">
+                        <p class="nota-medan">Lebih seorang admin? Pisahkan emel dengan koma.</p>
                     </div>
                     
                     <div class="medan-penuh">
                         <label class="text-[10px] text-slate-400 font-bold uppercase ml-1">Senarai Emel Ahli (Guru)</label>
-                        <textarea id="mGMembers" placeholder="emel guru, pisahkan dengan koma" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl h-24 mt-1 bg-slate-100 focus:bg-white transition-all leading-relaxed font-mono text-xs"></textarea>
+                        <textarea id="mGMembers" placeholder="Satu emel setiap baris" oninput="semakSenaraiEmel()" class="w-full p-4 rounded-xl h-24 mt-1 bg-slate-100 focus:bg-white transition-all leading-relaxed font-mono text-xs"></textarea>
                         <div id="mGAmaranEmel" class="hidden mt-2 p-3 rounded-xl border border-red-200 bg-red-50 text-left">
                             <p id="mGAmaranEmelTeks" class="text-xs font-bold text-red-700 leading-relaxed"></p>
                             <button type="button" onclick="buangEntriBukanEmel()" class="mt-2 bg-red-600 text-white text-xs font-black px-4 py-2 rounded-lg shadow hover:bg-red-500">BUANG ENTRI BUKAN EMEL</button>
                         </div>
-                        <p class="text-[11px] text-gray-500 font-semibold mt-2">Emel sah sahaja. No. IC tidak lagi diterima kerana guru log masuk dengan akaun Google.</p>
+                        <p class="text-[11px] text-gray-500 font-semibold mt-2">Pisahkan emel dengan koma atau baris baharu. Emel sah sahaja — guru log masuk dengan akaun Google.</p>
                     </div>
 
                     <div class="baris-butang-kumpulan">
@@ -597,7 +598,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-telefon1"></script>
+    <script src="app.js?v=20261221-telefon2"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">
