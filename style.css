@@ -2656,3 +2656,5 @@ body.tema-korporat>.popup-login-overlay,.popup-login-overlay{
 .jenama .nama{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(max-width:640px){.jenama .nama{font-size:13px;letter-spacing:.04em}}
 body:has(#popupLoginOverlay:not(.hidden)) #btnDashboardUtama{display:none!important}
+
+.nota-google-sahaja{font-size:13px;font-weight:650;color:#35506E;line-height:1.65;text-align:center;margin:14px auto 4px;max-width:340px}

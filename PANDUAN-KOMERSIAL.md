@@ -88,9 +88,7 @@ KEMAS KINI PEMBAIKAN AUDIT LIVE (2026-12-21)
 - Branding sekolah terakhir disimpan dalam peranti dan
   dipapar serta-merta; popup log masuk guna logo+nama sekolah.
 - Popup log masuk: tab aktif jelas, butang Google kedua-dua
-  tab, log masuk emel + kata laluan, label kekal, tunjuk/
-  sorok kata laluan, sahkan kata laluan daftar (min 6 aksara),
-  lupa kata laluan melalui pentadbir sekolah/WhatsApp.
+  tab, butang Google kedua-dua tab.
 - Penapis papan pendahulu satu aktif jelas + label ikut
   pilihan; kontras kad matrik diperkuat; kaki portal
   Bantuan/Privasi/Hubungi Pentadbir; butang dashboard tidak
@@ -127,5 +125,27 @@ Langkah tepat (sekali sahaja):
    (tanpa laluan repo, tanpa garis miring di hujung).
 5. Klik SAVE. Tunggu beberapa minit, kemudian uji butang
    log masuk Google pada portal sekolah.
-Selagi origin belum ditambah, guru masih boleh log masuk
-dengan emel + kata laluan pada popup log masuk.
+Selagi origin belum ditambah, butang Google akan gagal —
+tambah origin itu dahulu sebelum guru guna portal.
+
+
+KEMAS KINI LOG MASUK GOOGLE SAHAJA (2026-12-21)
+----------------------------------------------
+- Popup log masuk dibersihkan: kotak nota panjang, borang
+  emel + kata laluan, butang LOG MASUK DENGAN EMEL dan
+  Lupa kata laluan dibuang. Guru dan pentadbir log masuk
+  dengan akaun Google sahaja — Gmail biasa atau DELIMa,
+  tiada sekatan domain emel.
+- Tab DAFTAR: tekan Sign in with Google; akaun portal
+  didaftarkan automatik guna nama dan emel Google, terus
+  log masuk. Selepas daftar, maklumkan pentadbir sekolah
+  supaya emel dimasukkan ke kumpulan yang betul (tagging
+  kekal kerja pentadbir).
+- Pautan "Log masuk Google tidak berfungsi?" membuka popup
+  bantuan ringkas: cuba lagi atau hubungi pentadbir
+  sekolah / WhatsApp bantuan.
+- Langkah pasang: salin API_URL baris 5 live ke index.html
+  baharu, upload index.html + style.css + app.js ke GitHub
+  (zip selamat 3 fail), tampal Code.gs dalam Apps Script
+  dan deploy New version. Jangan upload Code.gs ke GitHub
+  awam.

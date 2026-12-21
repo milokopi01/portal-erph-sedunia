@@ -800,11 +800,11 @@
             Swal.fire({
                 icon: 'info', title: 'Bantuan Portal',
                 html: '<div style="text-align:left;line-height:1.7">' +
-                    '<b>Log masuk:</b> guna butang Google (DELIMa) atau emel + kata laluan.<br>' +
-                    '<b>Belum ada akaun:</b> tekan tab DAFTAR, kemudian maklumkan pentadbir ' +
+                    '<b>Log masuk:</b> guna butang Google sahaja — Gmail biasa atau DELIMa.<br>' +
+                    '<b>Belum ada akaun:</b> tekan tab DAFTAR dan log masuk Google untuk daftar automatik, kemudian maklumkan pentadbir ' +
                     'sekolah supaya emel anda dimasukkan ke kumpulan.<br>' +
                     '<b>Hantar RPH:</b> pilih kumpulan, pilih minggu, muat naik fail dan tekan HANTAR FAIL.<br>' +
-                    '<b>Lupa kata laluan:</b> pentadbir sekolah boleh reset kata laluan anda.</div>',
+                    '<b>Butang Google bermasalah:</b> muat semula halaman atau hubungi pentadbir sekolah anda.</div>',
                 confirmButtonText: 'FAHAM'
             });
         }
@@ -825,7 +825,7 @@
             Swal.fire({
                 icon: 'info', title: 'Hubungi Pentadbir Sekolah',
                 html: '<div style="text-align:left;line-height:1.7">' +
-                    'Untuk urusan akaun, kumpulan, folder minggu dan reset kata laluan, ' +
+                    'Untuk urusan akaun, kumpulan dan folder minggu, ' +
                     'hubungi <b>pentadbir sekolah</b> anda dahulu. Jika masalah teknikal ' +
                     'portal berlarutan, anda boleh hubungi sokongan sistem melalui WhatsApp.</div>',
                 showCancelButton: true,
@@ -916,37 +916,6 @@
         // --- SESSION RESTORE LOGIC ---
         try {
             if (MOD_PEMILIK) throw new Error('mod pemilik');
-            // CHECK SAVED CREDENTIALS (LOCK MECHANISM)
-            const savedCreds = localStorage.getItem('erph_saved_creds');
-            if (savedCreds) {
-                const c = JSON.parse(savedCreds);
-                if (c && c.locked) {
-                     document.addEventListener("DOMContentLoaded", () => {
-                        const iEmel = document.getElementById('loginEmail');
-                        const iPass = document.getElementById('loginPass');
-                        const chk = document.getElementById('chkRemember');
-                        const icon = document.getElementById('lockIcon');
-                        const cnt = document.getElementById('lockContainer');
-                        const txt = document.getElementById('lockText');
-
-                        if(iEmel && iPass && chk) {
-                            iEmel.value = c.email || c.ic || "";
-                            iPass.value = c.pass || "";
-                            iEmel.readOnly = true;
-                            iPass.readOnly = true;
-                            iEmel.classList.add('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-                            iPass.classList.add('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-                            
-                            chk.checked = true;
-                            icon.innerText = "lock";
-                            txt.innerText = "DIKUNCI";
-                            cnt.classList.remove('text-gray-400');
-                            cnt.classList.add('text-indigo-600', 'bg-indigo-50');
-                        }
-                     });
-                }
-            }
-
             const sesiTerakhir = localStorage.getItem('erph_last_session');
             const sesiMaster = localStorage.getItem('erph_master_session');
             const savedSess = localStorage.getItem('erph_session');
@@ -985,18 +954,24 @@
         }
 
         function popupGoogleGagal() {
-            toggleAuth('login');
+            const wa = String(CONFIG.WHATSAPP_PEMILIK || '').replace(/[^0-9]/g, '');
             Swal.fire({
                 icon: 'info',
-                title: 'Log Masuk Google Tidak Berjaya',
-                html: '<div style="text-align:left;line-height:1.65">Butang log masuk Google ' +
-                    'sedang bermasalah buat masa ini. Anda masih boleh masuk seperti biasa ' +
-                    'dengan <b>emel dan kata laluan</b> akaun portal anda pada borang di bawah ' +
-                    'butang Google.</div>',
-                confirmButtonText: 'LOG MASUK DENGAN EMEL'
-            }).then(function () {
-                const medan = document.getElementById('loginEmail');
-                if (medan) medan.focus();
+                title: 'Log Masuk Google Bermasalah',
+                html: '<div style="text-align:left;line-height:1.65">Log masuk portal ini ' +
+                    'menggunakan <b>akaun Google anda (Gmail biasa atau DELIMa)</b>. Sila cuba semula ' +
+                    'butang <b>Sign in with Google</b>, pastikan akaun Google yang betul ' +
+                    'dipilih, atau muat semula halaman ini.<br><br>' +
+                    'Jika masih tidak berjaya, hubungi <b>pentadbir sekolah</b> anda.</div>',
+                showCancelButton: !!wa,
+                confirmButtonText: 'CUBA LAGI',
+                cancelButtonText: 'WHATSAPP BANTUAN'
+            }).then(function (hasil) {
+                if (hasil && hasil.dismiss === 'cancel' && wa) {
+                    window.open('https://wa.me/6' + wa + '?text=' + encodeURIComponent(
+                        'Salam, saya tidak dapat log masuk Google ke portal eRPH sekolah ' +
+                        KOD_SEKOLAH_URL + '. Mohon bantuan.'), '_blank', 'noopener');
+                }
             });
         }
         window.popupGoogleGagal = popupGoogleGagal;
@@ -1025,7 +1000,7 @@
                      showLoading(false);
                      if (res && res.found) {
                           rekodLogMasukGoogle(email);
-                          masukSelepasLogMasuk(res, `Selamat Datang, ${res.name}!`, 'Log masuk Google berjaya.');
+                          masukSelepasLogMasuk(res, res.baruDaftar ? 'Pendaftaran Berjaya!' : `Selamat Datang, ${res.name}!`, res.baruDaftar ? 'Akaun anda telah didaftarkan secara automatik. Sila maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.' : 'Log masuk Google berjaya.');
                      } else if (res && res.message) {
                          Swal.fire("Akses Ditolak", res.message, "error");
                      } else {
@@ -1048,49 +1023,6 @@
             return JSON.parse(jsonPayload);
         }
         
-        function toggleRemember() {
-            const chk = document.getElementById('chkRemember');
-            const icon = document.getElementById('lockIcon');
-            const cnt = document.getElementById('lockContainer');
-            const txt = document.getElementById('lockText');
-            const iEmel = document.getElementById('loginEmail');
-            const iPass = document.getElementById('loginPass');
-            
-            chk.checked = !chk.checked;
-            
-            if(chk.checked) {
-                // LOCK MODE
-                icon.innerText = "lock";
-                txt.innerText = "DIKUNCI";
-                cnt.classList.remove('text-gray-400');
-                cnt.classList.add('text-indigo-600', 'bg-indigo-50');
-                
-                iEmel.readOnly = true;
-                iPass.readOnly = true;
-                iEmel.classList.add('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-                iPass.classList.add('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-
-                localStorage.setItem('erph_saved_creds', JSON.stringify({
-                    email: iEmel.value,
-                    pass: iPass.value,
-                    locked: true
-                }));
-            } else {
-                // UNLOCK MODE
-                icon.innerText = "lock_open";
-                txt.innerText = "KUNCI MAKLUMAT";
-                cnt.classList.add('text-gray-400');
-                cnt.classList.remove('text-indigo-600', 'bg-indigo-50');
-
-                iEmel.readOnly = false;
-                iPass.readOnly = false;
-                iEmel.classList.remove('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-                iPass.classList.remove('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
-                
-                localStorage.removeItem('erph_saved_creds');
-            }
-        }
-
         function doLogout() {
             // Log masuk Google DELIMa ialah aktiviti sebenar akaun.
             // Keluar di sini menamatkan sesi app dan mematikan pilihan
@@ -1113,8 +1045,14 @@
         }
 
         function toggleAuth(mode) {
-            document.getElementById('divLogin').classList.toggle('hidden', mode === 'signup');
-            document.getElementById('divSignup').classList.toggle('hidden', mode === 'login');
+            const divLogin = document.getElementById('divLogin');
+            const divSignup = document.getElementById('divSignup');
+            if (divLogin) divLogin.classList.toggle('hidden', mode === 'signup');
+            if (divSignup) divSignup.classList.toggle('hidden', mode === 'login');
+            const ayat = document.getElementById('ayatGoogleLogin');
+            if (ayat) ayat.textContent = mode === 'signup'
+                ? 'Daftar dengan akaun Google anda — Gmail biasa atau DELIMa, tiada borang kata laluan berasingan.'
+                : 'Log masuk dengan akaun Google anda — Gmail biasa atau DELIMa.';
             const tabLogin = document.getElementById('btnTabLogin');
             const tabDaftar = document.getElementById('btnTabSignup');
             tabLogin.className = 'tab-auth' + (mode === 'login' ? ' tab-aktif' : '');
@@ -1136,36 +1074,6 @@
             medan.focus();
         }
         window.togolKataLaluan = togolKataLaluan;
-        // Lupa kata laluan: reset dibuat pentadbir sekolah (Master Admin
-        // boleh reset dari panel mereka) — tiada emel reset automatik
-        // direka. Pilihan WhatsApp pemilik diberi sebagai laluan bantuan.
-        function lupaKataLaluan() {
-            const wa = String(CONFIG.WHATSAPP_PEMILIK || '').replace(/[^0-9]/g, '');
-            Swal.fire({
-                icon: 'info',
-                title: 'Lupa Kata Laluan?',
-                html: '<div style="text-align:left;line-height:1.65">' +
-                    'Kata laluan akaun portal anda boleh direset oleh ' +
-                    '<b>pentadbir sekolah</b> anda. Maklumkan emel akaun anda kepada ' +
-                    'pentadbir sekolah dan minta kata laluan sementara baharu, kemudian ' +
-                    'tukar kata laluan itu selepas log masuk.<br><br>' +
-                    'Jika pentadbir sekolah tidak dapat dihubungi, anda boleh minta ' +
-                    'bantuan melalui WhatsApp di bawah.</div>',
-                showCancelButton: true,
-                confirmButtonText: 'WHATSAPP BANTUAN',
-                cancelButtonText: 'TUTUP'
-            }).then(function (hasil) {
-                if (hasil.isConfirmed && wa) {
-                    const emel = (document.getElementById('loginEmail') || {}).value || '';
-                    window.open('https://wa.me/6' + wa + '?text=' + encodeURIComponent(
-                        'Salam, saya lupa kata laluan akaun portal eRPH sekolah ' +
-                        KOD_SEKOLAH_URL + (emel ? ' (emel: ' + emel + ')' : '') +
-                        '. Mohon bantuan reset kata laluan.'), '_blank', 'noopener');
-                }
-            });
-        }
-        window.lupaKataLaluan = lupaKataLaluan;
-
         // Sambungan laju & stabil semasa ramai pengguna serentak:
         // - panggilan bacaan yang sama digabung (dedupe), tidak dihantar berulang
         // - hasil bacaan dicache 10 saat dalam peranti; tulisan membersihkan cache
@@ -1248,59 +1156,7 @@
 
         async function doAction(action) {
             try {
-                if (action === 'login') {
-                    const emelLogin = document.getElementById('loginEmail').value.trim().toLowerCase();
-                    const p = document.getElementById('loginPass').value;
-                    if(!emelLogin || !p) return Swal.fire("Ralat", "Sila isi emel dan kata laluan!", "warning");
-                    
-                    showLoading(true, "MENGESAHKAN AKAUN...");
-                    const res = await runAPI('login', { email: emelLogin, password: p });
-                    showLoading(false);
-                    
-                    if(!res) return;
-                    if (res.error) return Swal.fire("Ralat Server", res.error, "error");
-                    if (!res.found) return Swal.fire("GAGAL", res.message, "error");
-
-                    masukSelepasLogMasuk(res, `Selamat Datang, ${res.name}!`, 'Sistem sedang memuatkan data...');
-                } 
-                else if (action === 'signup') {
-                    const d = { name: document.getElementById('regName').value.trim(), email: document.getElementById('regEmail').value.trim().toLowerCase(), pass: document.getElementById('regPass').value };
-                    const pass2 = (document.getElementById('regPass2') || {}).value || '';
-                    if(!d.name || !d.email || !d.pass) return Swal.fire("Ralat", "Lengkapkan maklumat.", "warning");
-                    if(!emelSah(d.email)) return Swal.fire("Ralat", "Sila masukkan emel yang sah (Gmail/DELIMa). No. IC tidak digunakan lagi.", "warning");
-                    if(d.pass.length < 6) return Swal.fire("Kata Laluan Terlalu Pendek", "Kata laluan mesti sekurang-kurangnya 6 aksara.", "warning");
-                    if(d.pass !== pass2) return Swal.fire("Kata Laluan Tidak Sama", "Kata laluan dan pengesahannya tidak sama. Sila taip semula kedua-duanya.", "warning");
-                    showLoading(true, "MENDAFTAR...");
-                    const res = await runAPI('signup', d);
-                    // Backend baharu pulangkan {status:'success', name, email, groups}.
-                    // Backend lama pulangkan teks "Pendaftaran Berjaya! ..." sahaja —
-                    // teks itu juga dikira berjaya, bukan ralat.
-                    const daftarBerjaya = !!res && (res.status === 'success' ||
-                        (typeof res === 'string' && /pendaftaran berjaya/i.test(res)));
-                    if (daftarBerjaya) {
-                        let akaun = (res && typeof res === 'object' && res.name) ? res : null;
-                        if (!akaun) {
-                            // Respon lama tiada senarai kumpulan: auto log masuk
-                            // dengan emel + kata laluan yang baru didaftarkan.
-                            const masuk = await runAPI('login', { email: d.email, password: d.pass });
-                            if (masuk && masuk.found) akaun = masuk;
-                        }
-                        showLoading(false);
-                        if (!akaun) akaun = { name: d.name, email: d.email, groups: [] };
-                        document.getElementById('regPass').value = '';
-                        const medanSah = document.getElementById('regPass2');
-                        if (medanSah) medanSah.value = '';
-                        const adaKumpulan = (akaun.groups || []).length > 0;
-                        masukSelepasLogMasuk(akaun, 'Pendaftaran Berjaya!',
-                            'Selamat datang, ' + akaun.name + '. Anda telah log masuk secara automatik.' +
-                            (adaKumpulan ? ' Sila pilih kumpulan anda.'
-                                         : ' Sila maklumkan Admin untuk dimasukkan ke dalam kumpulan.'));
-                    } else {
-                        showLoading(false);
-                        if (res) Swal.fire("Ralat", (res && res.message) || res, "error");
-                    }
-                }
-                else if (action === 'getWeeksGuru') {
+                if (action === 'getWeeksGuru') {
                     // PASS role and userName for coloring logic
                     const weeks = await runAPI('getWeeks', { group: user.activeGroup, role: 'GURU', userName: user.name });
                     if(!weeks) return;

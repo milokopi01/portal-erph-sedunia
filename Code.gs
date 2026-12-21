@@ -2053,15 +2053,23 @@ function backendGoogleLogin(data) {
 
     const groups = senaraiKumpulanUntuk_(email);
 
-    if (!namaDaftar && groups.length === 0) {
-      return {
-        found: false,
-        message: "Emel " + email + " belum didaftarkan dalam sistem. Sila daftar di tab DAFTAR dan maklumkan Admin untuk dimasukkan ke dalam kumpulan."
-      };
+    // Daftar wajib melalui Google: akaun Google yang tokennya disahkan
+    // tetapi belum ada dalam tab user didaftarkan automatik (nama+emel
+    // dari Google, tiada kata laluan portal). Tagging kumpulan kekal
+    // kerja pentadbir sekolah — pengguna baharu masuk tanpa kumpulan
+    // sehingga ditag, melainkan emelnya sudah ditag lebih awal.
+    let baruDaftar = false;
+    if (!namaDaftar) {
+      const sheetUser = getSheetSafe(SHEET_NAME_USER,
+        ["Timestamp", "Nama", "Email", "Password", "Role", "Group"]);
+      sheetUser.appendRow([new Date(), namaGoogle || email, email, "", "GURU", "PENDING"]);
+      namaDaftar = namaGoogle || email;
+      baruDaftar = true;
     }
 
     return {
       found: true,
+      baruDaftar: baruDaftar,
       name: namaDaftar || namaGoogle || email,
       email: email,
       groups: groups

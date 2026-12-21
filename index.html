@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
     <script>const CONFIG = { // BARIS 5: URL SATU APPS SCRIPT (isi selepas deploy Code.gs) | 6: LINK AI | 7: WHATSAPP PEMILIK
-        API_URL: "https://script.google.com/macros/s/AKfycbxQy0tBm3xP1UtxdEhuGtA_QqZemzHweMx44supIRc4kd81f3btTC2LjVCzKUpe_KGYrA/exec", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
+        API_URL: "", // <-- ISI URL WEB APP SATU SCRIPT DI SINI (baris 5)
         GEMINI_RPH_URL: "https://share.gemini.google/qBrBRenIQcKw",
         WHATSAPP_PEMILIK: "01110661077"
     };</script>
@@ -17,7 +17,7 @@
     <!-- ADOBE PDF VIEWER SDK -->
     <!-- GOOGLE SIGN-IN CLIENT -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="style.css?v=20261221-audit1">
+    <link rel="stylesheet" href="style.css?v=20261221-google1">
 </head>
 <body class="tema-korporat">
 
@@ -135,7 +135,7 @@
 
             <!-- Log masuk Google kekal nampak pada kedua-dua tab -->
             <div id="blokGoogleLogin">
-                <p class="ayat-google-login">Log masuk pantas dengan akaun Google (DELIMa) anda.</p>
+                <p class="ayat-google-login" id="ayatGoogleLogin">Log masuk dengan akaun Google anda — Gmail biasa atau DELIMa.</p>
                 <div id="g_id_onload"
                      data-client_id="1069445355837-u97af72e6kh3olq6hd8tkpq6vboodn7n.apps.googleusercontent.com"
                      data-context="signin"
@@ -156,59 +156,18 @@
                 </div>
                 <div id="notaGoogleGagal" class="nota-google-gagal hidden" role="alert">
                     Butang log masuk Google tidak dapat dimuatkan buat masa ini.
-                    Sila log masuk dengan emel dan kata laluan di bawah.
+                    Sila muat semula halaman atau hubungi pentadbir sekolah anda.
                 </div>
                 <button type="button" onclick="popupGoogleGagal()" class="pautan-google-gagal">Log masuk Google tidak berfungsi?</button>
-                <div class="kotak-delima">
-                    <p><b>Akaun DELIMa:</b> log masuk dengan akaun Google DELIMa anda di sini membantu akaun anda kekal aktif digunakan. Jika butang Google bermasalah, log masuk dengan emel di bawah tetap boleh digunakan.</p>
-                </div>
             </div>
 
             <div id="divLogin">
-                <div class="pembahagi-login" aria-hidden="true"><span>atau log masuk dengan emel</span></div>
-                <div class="medan-auth">
-                    <label for="loginEmail">Emel guru</label>
-                    <input type="email" id="loginEmail" placeholder="nama@moe-dl.edu.my" autocomplete="email" inputmode="email">
-                </div>
-                <div class="medan-auth">
-                    <label for="loginPass">Kata laluan</label>
-                    <div class="balut-kata-laluan">
-                        <input type="password" id="loginPass" placeholder="Kata laluan anda" autocomplete="current-password">
-                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('loginPass', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
-                    </div>
-                </div>
-                <button type="button" onclick="doAction('login')" class="butang-auth-utama">LOG MASUK DENGAN EMEL</button>
-                <button type="button" onclick="lupaKataLaluan()" class="pautan-lupa-laluan">Lupa kata laluan?</button>
+                <p class="nota-google-sahaja">Tiada kata laluan portal berasingan. Emel anda diambil terus daripada akaun Google yang dipilih.</p>
             </div>
 
             <div id="divSignup" class="hidden">
-                <div class="pembahagi-login" aria-hidden="true"><span>atau daftar akaun baharu</span></div>
-                <div class="medan-auth">
-                    <label for="regName">Nama penuh</label>
-                    <input type="text" id="regName" placeholder="Nama penuh anda" autocomplete="name">
-                </div>
-                <div class="medan-auth">
-                    <label for="regEmail">Emel Gmail / DELIMa</label>
-                    <input type="email" id="regEmail" placeholder="nama@moe-dl.edu.my" autocomplete="email" inputmode="email">
-                    <p class="nota-medan-auth">Guna emel yang sama untuk log masuk Google. No. IC tidak digunakan lagi.</p>
-                </div>
-                <div class="medan-auth">
-                    <label for="regPass">Cipta kata laluan</label>
-                    <div class="balut-kata-laluan">
-                        <input type="password" id="regPass" placeholder="Sekurang-kurangnya 6 aksara" autocomplete="new-password">
-                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('regPass', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
-                    </div>
-                    <p class="nota-medan-auth">Peraturan: sekurang-kurangnya 6 aksara. Elakkan guna kata laluan emel anda.</p>
-                </div>
-                <div class="medan-auth">
-                    <label for="regPass2">Sahkan kata laluan</label>
-                    <div class="balut-kata-laluan">
-                        <input type="password" id="regPass2" placeholder="Taip semula kata laluan" autocomplete="new-password">
-                        <button type="button" class="butang-tunjuk-laluan" onclick="togolKataLaluan('regPass2', this)" aria-label="Tunjuk kata laluan" title="Tunjuk / sorok kata laluan"><span class="material-icons">visibility</span></button>
-                    </div>
-                </div>
-                <button type="button" onclick="doAction('signup')" class="butang-auth-utama">HANTAR PENDAFTARAN</button>
-                <p class="nota-medan-auth" style="text-align:center;margin-top:10px">Selepas daftar, maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.</p>
+                <p class="nota-google-sahaja"><b>Belum berdaftar?</b> Tekan butang <b>Sign in with Google</b> di atas dengan akaun Google anda (Gmail biasa atau DELIMa). Akaun portal anda akan didaftarkan secara automatik menggunakan nama dan emel Google tersebut.</p>
+                <p class="nota-google-sahaja">Selepas daftar, maklumkan pentadbir sekolah supaya emel anda dimasukkan ke kumpulan yang betul.</p>
             </div>
             <button type="button" onclick="tutupPopupLogMasuk(true)" class="pautan-lihat-dahulu">Lihat papan pendahulu dahulu</button>
             <button type="button" onclick="accessMaster()" class="pautan-master-admin"><span class="material-icons" aria-hidden="true">lock</span> Akses Master Admin</button>
@@ -613,7 +572,7 @@
 <div id="pp-bekasModal"></div>
 
     </section>
-    <script src="app.js?v=20261221-audit1"></script>
+    <script src="app.js?v=20261221-google1"></script>
 
     <!-- BUTANG DASHBOARD UTAMA: sentiasa ada pada setiap paparan -->
     <button id="btnDashboardUtama" type="button" onclick="bukaDashboardUtama()" title="Buka Dashboard Utama">
