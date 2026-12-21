@@ -3,7 +3,7 @@
 // pemilik dan dihantar ke pelayan ini (action setDatabaseIds);
 // nilai yang dihantar disimpan dalam Script Properties
 // (DB_SHEET_ID / DB_FOLDER_ID) dan mengatasi nilai lalai di bawah.
-const SS_ID = "15qXW76aBfW6w2gMqUjSLOoFfJXX3emAy60jROZOn7kk";
+const SS_ID = "1H6Rwb9Gi48gA1aLf7hqDxGV_X1AWlOfctaAr5UMFO_s";
 const MAIN_FOLDER_ID = "1UaRu8fInaCWKgvL-Sxbo9UZKpOG4d3KU";
 const SHEET_NAME_USER = "user";
 const SHEET_NAME_GROUPS = "groups";
